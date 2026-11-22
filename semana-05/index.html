@@ -1,0 +1,1506 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prácticas y Herramientas de Big Data · Semana 5</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;600&family=Overpass:wght@400;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="../assets/presentacion.css">
+  <script src="../assets/tema.js"></script>
+</head>
+<body data-curso="big-data" data-formato="guiada" data-bloque2="Regresión: leer y medir" data-bloque3="Colab: regresión" data-bloque4="Grupos y trabajo final">
+<div class="barra-lectura">
+  <a href="../index.html">Volver al curso</a>
+  <button type="button" class="boton" data-alternar-tema>Modo oscuro</button>
+</div>
+<main class="escenario">
+
+  <section class="diapositiva portada">
+    <div class="portada-panel">
+      <span>Semana</span>
+      <span class="semana-numero">5</span>
+      <span>de 7</span>
+    </div>
+    <div class="portada-texto">
+      <p class="curso">Prácticas y Herramientas de Big Data</p>
+      <h1>Regresión y <em>clustering</em></h1>
+      <p class="objetivo">Leer una regresión (pendiente, intercepto, R² y errores) y revisar sus supuestos, agrupar según la forma de los datos, practicándolo en Colab con los vinos, y entender qué pide la Evaluación en Contacto con el Docente.</p>
+      <p class="fecha">Jueves 26 de noviembre · 19:00</p>
+      <div class="recorrido-completo"></div>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Plan de hoy</h2>
+    <ol class="plan">
+      <li data-bloque="1">Pista para el Aprendizaje Práctico y abrimos el notebook de hoy en Colab.</li>
+      <li data-bloque="2">Cómo se lee una recta, qué mide cada métrica, los supuestos y la regresión logística.</li>
+      <li data-bloque="3">En Colab: el pH de los vinos, sus residuos, una IA que lee mal un coeficiente y la logística.</li>
+      <li data-bloque="4">K-Means, jerárquico y DBSCAN con los vinos y dos medias lunas; la Evaluación en Contacto con el Docente.</li>
+      <li data-bloque="5">Series de tiempo con el CO₂, repaso de la semana y el tutor de la semana 6.</li>
+    </ol>
+  </section>
+
+  <!-- ============ BLOQUE 1 · PUENTE ============ -->
+
+  <section class="diapositiva bloque" data-bloque="1">
+    <span class="numero">1</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Para el Aprendizaje Práctico de este domingo</h2>
+    <p class="pista">Lee una recta como una historia: cuánto cambia Y por cada unidad de X y dónde empieza. Distingue qué mide cada métrica y cuál castiga más los errores grandes, qué supone el modelo sobre sus residuos y qué es cada componente de una serie de tiempo. Al agrupar: ¿hay que decir cuántos grupos?, ¿por distancia o por densidad?</p>
+    <p class="nota">Una pista, no la pregunta. El cuestionario vence el domingo 29 de noviembre.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Abre ya el notebook de hoy</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.3fr 1fr">
+      <ol class="plan">
+        <li><span class="min">1</span><span>Abre el enlace del chat o el botón de la derecha. Se abre en <strong>Google Colab</strong>.</span></li>
+        <li><span class="min">2</span><span><strong>Archivo → Guardar una copia en Drive.</strong> Así puedes editarlo.</span></li>
+        <li><span class="min">3</span><span>Ejecuta la primera celda con <strong>Shift + Enter</strong>. Debe mostrar <code>(1359, 13)</code>.</span></li>
+      </ol>
+      <div>
+        <p><a class="boton" href="https://colab.research.google.com/github/carlosandresat/uide-big-data-online/blob/main/semana-05/ejemplos/regresion-clustering.ipynb">Abrir en Colab</a></p>
+        <p class="nota" style="margin-top: 1em">Los mismos vinos de las semanas 3 y 4. Lo usamos en los bloques 3, 4 y 5; su sección 7 es el ejercicio para quien ve la grabación.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BLOQUE 2 · REGRESIÓN: LEER Y MEDIR ============ -->
+
+  <section class="diapositiva bloque" data-bloque="2">
+    <span class="numero">2</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>Cómo se lee una recta, qué mide cada métrica, los supuestos y la regresión logística.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Tres ideas para llevarse</h2>
+    <ul class="ideas">
+      <li data-paso="1"><span><strong>Una regresión describe una variable en función de otras.</strong> En la recta Y = pendiente · X + intercepto, la pendiente dice cuánto cambia Y por cada unidad de X.</span></li>
+      <li data-paso="2"><span><strong>Cada métrica cuenta otra cosa.</strong> R² dice qué proporción de la variación de Y explica el modelo; MAE, MSE y RMSE miden cuánto se equivoca, y el <mark>MSE castiga más los errores grandes</mark>.</span></li>
+      <li data-paso="3"><span><strong>Agrupar depende de la forma de los datos.</strong> K-Means busca grupos redondos y necesita saber cuántos; DBSCAN agrupa por densidad, encuentra formas raras y separa el ruido.</span></li>
+    </ul>
+  </section>
+
+  <section class="diapositiva pregunta">
+    <p class="nota">Responde en el Forms del chat de la reunión</p>
+    <p class="enunciado">Una IA ajusta ventas = 2,5 · publicidad + 40, todo en miles de dólares. ¿Qué significa el 2,5?</p>
+    <ol class="opciones">
+      <li>Por cada mil dólares más de publicidad, las ventas suben en promedio 2500 dólares</li>
+      <li>Sin publicidad se venden 2500 dólares</li>
+      <li>El modelo explica el 2,5 % de las ventas</li>
+      <li>El error promedio es de 2500 dólares</li>
+    </ol>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Cómo se lee la recta</h2>
+    <table class="tabla">
+      <thead><tr><th>Parte</th><th>En la ecuación</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr data-paso="1"><td><strong>Pendiente</strong></td><td class="resultado">2,5</td><td>la tasa de cambio de Y respecto a X: +1 mil en publicidad, +2,5 mil en ventas</td></tr>
+        <tr data-paso="2"><td><strong>Intercepto</strong></td><td class="resultado">40</td><td>donde la recta cruza el eje Y: las ventas predichas con X = 0</td></tr>
+        <tr data-paso="3"><td><strong>Error o residuo</strong></td><td class="resultado">real − predicho</td><td>la diferencia entre lo observado y lo que predice la recta: lo que el modelo no explica</td></tr>
+      </tbody>
+    </table>
+    <ul class="ideas compactas">
+      <li data-paso="2"><span>El intercepto solo se interpreta si X = 0 tiene sentido y está dentro de los datos. Si ninguna tienda invierte menos de 5 mil, decir «sin publicidad se venden 40 mil» es extrapolar.</span></li>
+      <li data-paso="3"><span>El 2,5 no es un porcentaje ni un error: esos los dan R² y el MAE.</span></li>
+    </ul>
+  </section>
+
+  <section class="diapositiva">
+    <h2>MAE, MSE y RMSE con un error grande</h2>
+    <table class="tabla">
+      <thead><tr><th>Cinco predicciones</th><th>Errores (real − predicho)</th><th>MAE</th><th>MSE</th><th>RMSE</th></tr></thead>
+      <tbody>
+        <tr data-paso="1"><td>sin error grande</td><td>−1, 1, −2, 2, −2</td><td>1,6</td><td>2,8</td><td>1,67</td></tr>
+        <tr data-paso="2"><td>la última falla por 10</td><td>−1, 1, −2, 2, 10</td><td>3,2</td><td class="resultado">22,0</td><td>4,69</td></tr>
+        <tr data-paso="3"><td>cuánto creció</td><td></td><td>× 2</td><td class="resultado">× 7,9</td><td>× 2,8</td></tr>
+      </tbody>
+    </table>
+    <ul class="ideas compactas">
+      <li data-paso="3"><span><strong>MAE</strong> promedia los errores en valor absoluto: un error de 10 pesa 10.</span></li>
+      <li data-paso="3"><span><strong>MSE</strong> eleva cada error al cuadrado: un error de 10 pesa 100. Es la métrica que castiga los errores grandes.</span></li>
+      <li data-paso="3"><span><strong>RMSE</strong> es la raíz del MSE: conserva ese castigo y vuelve a las unidades de Y.</span></li>
+    </ul>
+    <p class="nota">Las cuentas están en el anexo del notebook.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>R²: cuánta variación explica el modelo</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <ul class="ideas compactas">
+        <li data-paso="1"><span><strong>Variación total:</strong> cuánto se alejan los valores de Y de su promedio. <strong>Lo que no explica el modelo:</strong> sus residuos.</span></li>
+        <li data-paso="2"><span><strong>R² = 1 − residuos² ÷ variación total.</strong> Es la proporción de la variación de Y que explica el modelo.</span></li>
+        <li data-paso="3"><span><strong>R² = 0:</strong> la recta no predice mejor que el promedio. <strong>R² = 1:</strong> pasa por todos los puntos.</span></li>
+      </ul>
+      <ul class="ideas compactas">
+        <li data-paso="4"><span>Con una sola X, R² es la <strong>correlación al cuadrado</strong>: si r = −0,69, R² ≈ 0,47. El signo se pierde: R² no dice si Y sube o baja.</span></li>
+        <li data-paso="5"><span>Un R² alto <strong>no</strong> prueba que X cause Y ni dice <strong>dónde</strong> se equivoca el modelo. Para eso están los residuos.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Lo que supone una regresión lineal</h2>
+    <table class="tabla">
+      <thead><tr><th>Supuesto</th><th>Qué significa</th><th>Cómo se revisa</th></tr></thead>
+      <tbody>
+        <tr data-paso="1"><td><strong>Linealidad</strong></td><td>la relación entre las X y la Y es una recta</td><td>dispersión; residuos sin forma de curva</td></tr>
+        <tr data-paso="2"><td><strong>Independencia</strong></td><td>un error no depende del anterior</td><td>cuidado con datos en el tiempo</td></tr>
+        <tr data-paso="3"><td><strong>Homocedasticidad</strong></td><td>los residuos tienen <mark>varianza constante</mark></td><td>residuos contra predichos: la misma anchura</td></tr>
+        <tr data-paso="4"><td><strong>Normalidad</strong></td><td>los residuos forman una campana</td><td>histograma de los residuos</td></tr>
+        <tr data-paso="5"><td><strong>Sin multicolinealidad</strong></td><td>solo con varias X: las predictoras no están muy correlacionadas entre sí</td><td>matriz de correlación</td></tr>
+      </tbody>
+    </table>
+    <p class="nota" data-paso="5">Si los residuos se abren como un embudo (<strong>heterocedasticidad</strong>), la recta puede servir, pero sus predicciones no son igual de confiables en todo el rango.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Cuando Y no es una recta</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <div>
+        <h3>Regresión logística</h3>
+        <p>Predice la probabilidad de un evento binario (compra o no, aprueba o no). Pasa una combinación lineal z por la función <strong>sigmoide</strong>, con forma de S, que da valores entre 0 y 1.</p>
+        <table class="tabla">
+          <thead><tr><th>z</th><th>−4</th><th>−2</th><th>0</th><th>2</th><th>4</th></tr></thead>
+          <tbody><tr><td>sigmoide</td><td>0,018</td><td>0,119</td><td>0,5</td><td>0,881</td><td>0,982</td></tr></tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Regresión no lineal</h3>
+        <p>La relación entre las variables no es constante ni proporcional: la «pendiente» cambia según X. Por ejemplo, las ventas crecen rápido con la publicidad y luego se estancan.</p>
+        <h3 style="margin-top: 1em">Regresión múltiple</h3>
+        <p>Varias X a la vez. Exige además que las predictoras no estén muy correlacionadas entre sí (multicolinealidad).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BLOQUE 3 · COLAB: REGRESIÓN CON VINOS ============ -->
+
+  <section class="diapositiva bloque" data-bloque="3">
+    <span class="numero">3</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>En Colab: el pH de los vinos, sus residuos, una IA que lee mal un coeficiente y la logística.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>La recta de los vinos</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.5fr 1fr">
+      <figure><svg viewBox="0 0 760 400" role="img" aria-label="Dispersión de 300 vinos: el pH baja a medida que sube la acidez fija. La recta ajustada, pH = −0,060 · acidez fija + 3,81, cruza la nube de izquierda a derecha." style="width:100%;height:auto;max-height:calc(var(--u) * 40);display:block;font-family:var(--f-texto)">
+<line x1="80" x2="730" y1="307.9" y2="307.9" style="stroke:var(--regla);stroke-width:1"/><text x="70" y="314.9" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">2,8</text>
+<line x1="80" x2="730" y1="263.6" y2="263.6" style="stroke:var(--regla);stroke-width:1"/><text x="70" y="270.6" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">3,0</text>
+<line x1="80" x2="730" y1="219.3" y2="219.3" style="stroke:var(--regla);stroke-width:1"/><text x="70" y="226.3" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">3,2</text>
+<line x1="80" x2="730" y1="175.0" y2="175.0" style="stroke:var(--regla);stroke-width:1"/><text x="70" y="182.0" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">3,4</text>
+<line x1="80" x2="730" y1="130.7" y2="130.7" style="stroke:var(--regla);stroke-width:1"/><text x="70" y="137.7" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">3,6</text>
+<line x1="80" x2="730" y1="86.4" y2="86.4" style="stroke:var(--regla);stroke-width:1"/><text x="70" y="93.4" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">3,8</text>
+<line x1="80" x2="730" y1="42.1" y2="42.1" style="stroke:var(--regla);stroke-width:1"/><text x="70" y="49.1" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">4,0</text>
+<text x="80.0" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">4</text>
+<text x="188.3" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">6</text>
+<text x="296.7" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">8</text>
+<text x="405.0" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">10</text>
+<text x="513.3" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">12</text>
+<text x="621.7" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">14</text>
+<text x="730.0" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">16</text>
+<circle cx="253.3" cy="181.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="350.8" cy="212.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="161.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="291.2" cy="261.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="340.0" cy="177.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="210.0" cy="172.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="383.3" cy="223.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="312.9" cy="217.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="356.2" cy="245.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="220.8" cy="170.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="193.7" cy="183.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="296.7" cy="214.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="220.8" cy="110.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="340.0" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="318.3" cy="239.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="210.0" cy="155.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="410.4" cy="254.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="383.3" cy="239.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="399.6" cy="228.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="258.8" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="210.0" cy="170.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="242.5" cy="188.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="204.6" cy="141.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="486.2" cy="206.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="155.8" cy="115.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="724.6" cy="268.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="388.7" cy="203.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="242.5" cy="201.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="231.7" cy="199.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="377.9" cy="210.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="145.0" cy="179.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="258.8" cy="190.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="367.1" cy="210.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="264.2" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="139.6" cy="113.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="226.2" cy="188.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="226.2" cy="141.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="188.3" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="302.1" cy="212.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="329.2" cy="279.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="199.2" cy="163.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="453.8" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="291.2" cy="201.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="415.8" cy="252.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="220.8" cy="132.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="307.5" cy="177.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="340.0" cy="177.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="188.3" cy="161.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="193.7" cy="130.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="181.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="372.5" cy="203.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="312.9" cy="203.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="437.5" cy="237.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="179.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="410.4" cy="214.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="567.5" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="285.8" cy="168.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="264.2" cy="124.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="296.7" cy="181.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="258.8" cy="188.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="312.9" cy="157.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="312.9" cy="208.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="323.8" cy="201.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="302.1" cy="183.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="410.4" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="291.2" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="134.2" cy="99.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="231.7" cy="172.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="166.7" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="150.4" cy="126.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="258.8" cy="172.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="486.2" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="340.0" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="231.7" cy="170.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="399.6" cy="223.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="415.8" cy="254.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="296.7" cy="168.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="237.1" cy="113.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="161.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="220.8" cy="237.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="399.6" cy="243.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="247.9" cy="166.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="280.4" cy="201.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="318.3" cy="179.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="610.8" cy="259.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="367.1" cy="237.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="405.0" cy="157.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="237.1" cy="161.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="394.2" cy="221.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="323.8" cy="232.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="296.7" cy="287.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="280.4" cy="212.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="194.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="264.2" cy="150.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="513.3" cy="281.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="291.2" cy="155.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="372.5" cy="214.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="296.7" cy="199.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="188.3" cy="177.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="215.4" cy="217.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="507.9" cy="237.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="345.4" cy="175.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="237.1" cy="172.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="702.9" cy="281.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="219.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="399.6" cy="194.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="377.9" cy="161.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="502.5" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="166.7" cy="117.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="535.0" cy="254.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="148.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="285.8" cy="214.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="491.7" cy="232.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="437.5" cy="250.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="225.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="199.2" cy="150.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="367.1" cy="210.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="280.4" cy="210.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="285.8" cy="194.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="307.5" cy="152.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="345.4" cy="177.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="264.2" cy="228.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="237.1" cy="172.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="405.0" cy="206.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="206.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="175.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="231.7" cy="144.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="220.8" cy="175.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="356.2" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="415.8" cy="199.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="356.2" cy="223.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="345.4" cy="254.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="155.8" cy="152.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="204.6" cy="139.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="426.7" cy="190.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="215.4" cy="128.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="291.2" cy="199.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="356.2" cy="166.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="302.1" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="230.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="637.9" cy="294.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="285.8" cy="219.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="217.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="383.3" cy="232.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="296.7" cy="214.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="377.9" cy="223.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="421.2" cy="221.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="182.9" cy="157.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="179.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="345.4" cy="237.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="307.5" cy="221.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="594.6" cy="223.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="383.3" cy="152.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="470.0" cy="241.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="161.2" cy="152.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="179.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="323.8" cy="190.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="242.5" cy="177.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="264.2" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="405.0" cy="183.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="323.8" cy="256.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="334.6" cy="206.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="323.8" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="231.7" cy="190.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="264.2" cy="152.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="258.8" cy="179.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="179.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="486.2" cy="256.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="345.4" cy="263.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="405.0" cy="223.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="264.2" cy="172.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="220.8" cy="148.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="157.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="247.9" cy="152.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="437.5" cy="206.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="148.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="226.2" cy="201.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="291.2" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="291.2" cy="261.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="388.7" cy="206.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="258.8" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="307.5" cy="201.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="237.1" cy="146.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="329.2" cy="279.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="188.3" cy="183.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="210.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="502.5" cy="219.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="334.6" cy="190.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="334.6" cy="183.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="350.8" cy="234.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="231.7" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="170.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="415.8" cy="228.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="247.9" cy="186.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="312.9" cy="175.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="181.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="247.9" cy="183.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="231.7" cy="157.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="285.8" cy="234.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="199.2" cy="128.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="231.7" cy="132.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="219.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="334.6" cy="241.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="242.5" cy="201.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="210.0" cy="159.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="367.1" cy="203.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="361.7" cy="219.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="226.2" cy="128.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="388.7" cy="197.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="264.2" cy="228.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="135.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="242.5" cy="146.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="340.0" cy="166.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="186.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="540.4" cy="239.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="291.2" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="258.8" cy="186.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="551.2" cy="263.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="383.3" cy="219.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="226.2" cy="186.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="367.1" cy="208.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="203.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="193.7" cy="137.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="340.0" cy="232.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="470.0" cy="225.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="237.1" cy="146.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="220.8" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="247.9" cy="199.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="148.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="264.2" cy="199.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="177.5" cy="177.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="491.7" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="361.7" cy="201.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="377.9" cy="237.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="507.9" cy="252.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="206.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="170.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="291.2" cy="201.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="291.2" cy="203.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="442.9" cy="256.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="421.2" cy="223.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="280.4" cy="181.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="426.7" cy="214.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="345.4" cy="212.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="177.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="470.0" cy="250.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="556.7" cy="248.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="296.7" cy="183.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="361.7" cy="194.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="442.9" cy="230.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="302.1" cy="183.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="334.6" cy="232.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="258.8" cy="128.5" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="253.3" cy="199.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="334.6" cy="157.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="188.3" cy="144.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="405.0" cy="230.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="215.4" cy="179.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="220.8" cy="152.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="182.9" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="464.6" cy="225.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="302.1" cy="181.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="285.8" cy="228.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="340.0" cy="192.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="285.8" cy="243.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="491.7" cy="219.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="394.2" cy="208.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="377.9" cy="203.8" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="182.9" cy="152.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="312.9" cy="230.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="334.6" cy="210.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="356.2" cy="223.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="437.5" cy="232.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="318.3" cy="206.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="280.4" cy="177.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="377.9" cy="225.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="367.1" cy="214.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="513.3" cy="268.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="264.2" cy="163.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="296.7" cy="201.6" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="199.2" cy="137.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="269.6" cy="177.2" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="318.3" cy="194.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="242.5" cy="148.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="231.7" cy="237.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="193.7" cy="130.7" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="329.2" cy="219.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="275.0" cy="217.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="432.1" cy="210.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="258.8" cy="183.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="383.3" cy="230.4" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="280.4" cy="186.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="215.4" cy="183.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="535.0" cy="259.1" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="426.7" cy="237.0" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="340.0" cy="194.9" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<circle cx="210.0" cy="188.3" r="4" style="fill:var(--caja-diagrama);opacity:0.45"/>
+<line x1="112.5" y1="146.0" x2="724.6" y2="295.9" style="stroke:var(--acento);stroke-width:5"/>
+<text x="432.1" y="97.5" style="fill:var(--acento);font-size:22px;font-weight:800">pH = −0,060 · acidez + 3,81</text>
+<text x="405" y="392" text-anchor="middle" style="fill:var(--tinta);font-size:20px;font-weight:700">acidez fija (g/L)</text>
+<text x="22" y="175" transform="rotate(-90 22 175)" text-anchor="middle" style="fill:var(--tinta);font-size:20px;font-weight:700">pH</text>
+</svg></figure>
+      <table class="tabla" style="font-size: calc(var(--u) * 2.7)">
+        <thead><tr><th>Celda</th><th>Resultado</th></tr></thead>
+        <tbody>
+          <tr data-paso="1"><td>2.1 · Correlación</td><td class="resultado">−0,687</td></tr>
+          <tr data-paso="2"><td>2.2 · Pendiente</td><td class="resultado">−0,0599</td></tr>
+          <tr data-paso="2"><td>2.2 · Intercepto</td><td class="resultado">3,807</td></tr>
+          <tr data-paso="3"><td>2.3 · R² en prueba</td><td class="resultado">0,453</td></tr>
+          <tr data-paso="3"><td>2.3 · MAE · RMSE</td><td class="resultado">0,093 · 0,127</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="ideas compactas">
+      <li data-paso="2"><span>Cada g/L más de acidez fija baja el pH unas 6 centésimas. El intercepto (pH con acidez 0) no se interpreta: ningún vino baja de 4,6 g/L.</span></li>
+      <li data-paso="3"><span>La acidez explica cerca de la mitad de la variación del pH. El RMSE es mayor que el MAE: hay algunos errores grandes.</span></li>
+    </ul>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Dónde se equivoca: los residuos</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1.1fr">
+      <table class="tabla">
+        <thead><tr><th>Vinos de prueba</th><th>Desviación de los residuos</th></tr></thead>
+        <tbody>
+          <tr data-paso="1"><td>poca acidez (hasta 7,3 g/L)</td><td class="resultado">0,148</td></tr>
+          <tr data-paso="1"><td>acidez media</td><td class="resultado">0,116</td></tr>
+          <tr data-paso="1"><td>mucha acidez (más de 8,9 g/L)</td><td class="resultado">0,109</td></tr>
+        </tbody>
+      </table>
+      <ul class="ideas compactas">
+        <li data-paso="2"><span>Los residuos de los vinos poco ácidos se dispersan más: la <strong>homocedasticidad</strong> se cumple solo a medias. Para esos vinos, la predicción es menos confiable.</span></li>
+        <li data-paso="3"><span>El gráfico de residuos no muestra una curva: la <strong>linealidad</strong> es razonable.</span></li>
+        <li data-paso="3"><span>El R² de 0,453 no decía nada de esto.</span></li>
+      </ul>
+    </div>
+    <p class="nota">Notebook, sección 2.4. Los tercios se cortan en 7,3 y 8,9 g/L.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Tu turno en el notebook</h2>
+    <ol class="plan">
+      <li><span class="min">0–1</span><span>Ve a la celda <strong>✋ Tu turno</strong> al final de la sección 2.</span></li>
+      <li><span class="min">1–4</span><span>Cambia <code>PREDICTORA = "acidez_fija"</code> por <code>"acido_citrico"</code>, <code>"densidad"</code> y <code>"alcohol"</code>. Ejecuta cada vez con <strong>Shift + Enter</strong>.</span></li>
+      <li><span class="min">4–5</span><span>Escribe en el chat el R² de cada una: ¿cuál predice mejor el pH? ¿Alguna pendiente cambia de signo?</span></li>
+    </ol>
+    <div class="consigna-pie">
+      <p class="nota">¿Te sale un error? Pégalo en el chat y lo vemos en pantalla.</p>
+      <button class="temporizador" type="button" data-minutos="4" aria-label="Temporizador de la consigna"></button>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Le pedimos a la IA una regresión múltiple</h2>
+    <div class="dos-columnas">
+      <div>
+        <p>Le pedimos a la IA:</p>
+        <pre class="prompt">Predice el pH de los vinos con la acidez fija, el ácido cítrico y la densidad, y explícame qué efecto tiene cada variable.</pre>
+      </div>
+      <div>
+        <h3>Para interpretar su respuesta</h3>
+        <ul>
+          <li data-paso="1">¿Qué dice cada coeficiente, y en qué condiciones?</li>
+          <li data-paso="2">¿Coincide con lo que hace cada variable sola?</li>
+          <li data-paso="3">¿Cuánto mejoró el R² con tres variables?</li>
+        </ul>
+      </div>
+    </div>
+    <p class="nota">Notebook, sección 3.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Su respuesta, y un signo sospechoso</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.1fr 1fr">
+      <pre class="compacto"><code>acidez_fija      -0.0632
+acido_citrico    -0.0995
+<span class="clave">densidad         14.9630</span>
+R² en prueba = 0.479</code></pre>
+      <div>
+        <p data-paso="1">Su explicación: <em>«La densidad tiene un efecto positivo: los vinos más densos tienen un pH más alto».</em></p>
+        <table class="tabla" data-paso="2" style="font-size: calc(var(--u) * 2.7)">
+          <thead><tr><th>Densidad</th><th>Pendiente</th></tr></thead>
+          <tbody>
+            <tr><td>sola</td><td class="resultado">−29,50</td></tr>
+            <tr><td>junto a las otras dos</td><td class="resultado">+14,96</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="nota" data-paso="3">Sola, la densidad <strong>baja</strong> el pH. Con las otras dos, su coeficiente cambia de signo. ¿Cuál creemos?</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Lo que no vio: multicolinealidad</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1.1fr">
+      <table class="tabla" style="font-size: calc(var(--u) * 2.6)">
+        <thead><tr><th></th><th>acidez</th><th>cítrico</th><th>densidad</th><th>pH</th></tr></thead>
+        <tbody>
+          <tr><td><strong>acidez</strong></td><td>1</td><td class="resultado">0,67</td><td class="resultado">0,67</td><td>−0,69</td></tr>
+          <tr><td><strong>cítrico</strong></td><td>0,67</td><td>1</td><td>0,36</td><td>−0,55</td></tr>
+          <tr><td><strong>densidad</strong></td><td>0,67</td><td>0,36</td><td>1</td><td>−0,36</td></tr>
+        </tbody>
+      </table>
+      <ul class="ideas compactas">
+        <li data-paso="1"><span>Las predictoras se mueven juntas: los vinos más ácidos son también más densos. El modelo no puede separar bien el efecto de cada una.</span></li>
+        <li data-paso="2"><span>El +14,96 significa «densidad, <strong>con la acidez constante</strong>», una situación que casi no aparece en los datos. La IA lo leyó como la relación real.</span></li>
+        <li data-paso="3"><span>El R² sube de 0,453 a solo 0,479: las variables nuevas repiten casi la misma información.</span></li>
+      </ul>
+    </div>
+    <p class="nota" data-paso="3">Por eso la regresión múltiple supone que <strong>no hay multicolinealidad</strong>. Antes de interpretar coeficientes, mira la matriz de correlación.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Logística: ¿bueno o regular según el alcohol?</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <table class="tabla">
+        <thead><tr><th>Alcohol</th><th>Probabilidad de «bueno»</th></tr></thead>
+        <tbody>
+          <tr data-paso="1"><td>9 %</td><td class="resultado">0,212</td></tr>
+          <tr data-paso="1"><td>10 %</td><td class="resultado">0,439</td></tr>
+          <tr data-paso="1"><td>11 %</td><td class="resultado">0,695</td></tr>
+          <tr data-paso="1"><td>12 %</td><td class="resultado">0,869</td></tr>
+          <tr data-paso="1"><td>13 %</td><td class="resultado">0,951</td></tr>
+        </tbody>
+      </table>
+      <ul class="ideas compactas">
+        <li data-paso="2"><span>La salida es una <strong>probabilidad</strong> entre 0 y 1: la sigmoide nunca da −0,3 ni 1,4, como podría dar una recta.</span></li>
+        <li data-paso="3"><span>De 9 a 10 % sube 0,23; de 12 a 13 %, solo 0,08. La pendiente cambia: forma de S.</span></li>
+        <li data-paso="3"><span>Cruza el 0,5 cerca de 10,2 % de alcohol.</span></li>
+      </ul>
+    </div>
+    <p class="nota">Notebook, sección 4. Usa los 1359 vinos; la calidad es la de la semana 3 (bueno si el puntaje es 6 o más).</p>
+  </section>
+
+  <!-- ============ BLOQUE 4 · GRUPOS Y TRABAJO FINAL ============ -->
+
+  <section class="diapositiva bloque" data-bloque="4">
+    <span class="numero">4</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>K-Means, jerárquico y DBSCAN; después, la Evaluación en Contacto con el Docente en detalle.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Cómo agrupa K-Means, paso a paso</h2>
+    <figure id="anim-kmeans"><figcaption class="solo-lector">K-Means con k = 3 sobre 15 clientes descritos por su gasto y sus visitas: parte de tres centros mal ubicados, asigna cada cliente al centro más cercano, mueve cada centro al promedio de su grupo y repite hasta que nada cambia; la inercia baja de 4865,0 a 1210,0 y a 388,4 en 3 iteraciones. <span data-paso="1"></span><span data-paso="2"></span><span data-paso="3"></span><span data-paso="4"></span><span data-paso="5"></span><span data-paso="6"></span><span data-paso="7"></span></figcaption></figure>
+  </section>
+
+  <section class="diapositiva">
+    <h2>K-Means con los vinos: con y sin escala</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <div>
+        <h3>Sin escalar</h3>
+        <table class="tabla" style="font-size: calc(var(--u) * 2.6)">
+          <thead><tr><th>Vinos</th><th>Alcohol</th><th>SO₂</th><th>Buenos</th></tr></thead>
+          <tbody>
+            <tr data-paso="1"><td>208</td><td>10,0</td><td>109</td><td>25 %</td></tr>
+            <tr data-paso="1"><td>444</td><td>10,3</td><td>56</td><td>53 %</td></tr>
+            <tr data-paso="1"><td>707</td><td>10,6</td><td>23</td><td>61 %</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Con min-max</h3>
+        <table class="tabla" style="font-size: calc(var(--u) * 2.6)">
+          <thead><tr><th>Vinos</th><th>Alcohol</th><th>SO₂</th><th>Buenos</th></tr></thead>
+          <tbody>
+            <tr data-paso="2"><td>233</td><td>9,7</td><td>104</td><td>21 %</td></tr>
+            <tr data-paso="2"><td>660</td><td>9,8</td><td>36</td><td>45 %</td></tr>
+            <tr data-paso="2"><td>466</td><td class="resultado">11,7</td><td>34</td><td class="resultado">80 %</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <ul class="ideas compactas">
+      <li data-paso="1"><span><strong>Sin escalar</strong>, el SO₂ total (6 a 289 mg/L) decide solo: tres franjas de SO₂, con el alcohol casi igual.</span></li>
+      <li data-paso="2"><span><strong>Con min-max</strong> aparece un grupo de mucho alcohol con 80 % de vinos buenos, aunque K-Means nunca vio la calidad.</span></li>
+      <li data-paso="3"><span>La silueta sin escalar sale más alta (0,593 frente a 0,443 con k = 3), pero no se comparan: miden distancias en escalas distintas.</span></li>
+    </ul>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Dos medias lunas y cinco puntos sueltos</h2>
+    <figure><svg viewBox="0 0 900 380" role="img" aria-label="Dos medias lunas con 5 puntos sueltos. K-Means las corta con una línea recta y mezcla las dos lunas; DBSCAN separa cada luna y marca los 5 puntos sueltos como ruido." style="width:100%;height:auto;max-height:calc(var(--u) * 40);display:block;font-family:var(--f-texto)">
+<text x="220" y="28" text-anchor="middle" style="fill:var(--tinta);font-size:24px;font-weight:800">K-Means, k = 2</text>
+<rect x="10" y="44" width="420" height="300" rx="8" style="fill:none;stroke:var(--regla);stroke-width:2"/>
+<circle cx="230.9" cy="250.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="188.5" cy="226.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="249.2" cy="169.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="253.1" cy="249.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="274.2" cy="240.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="79.9" cy="186.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="270.7" cy="247.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="226.5" cy="241.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="212.1" cy="124.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="106.8" cy="128.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="335.2" cy="178.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="247.9" cy="174.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="187.6" cy="225.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="292.3" cy="250.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="248.7" cy="170.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="163.4" cy="110.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="321.4" cy="201.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="133.8" cy="113.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="262.5" cy="255.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="174.6" cy="184.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="201.1" cy="221.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="130.6" cy="119.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="91.6" cy="157.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="95.1" cy="161.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="253.3" cy="258.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="101.8" cy="147.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="204.2" cy="231.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="342.4" cy="180.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="275.8" cy="250.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="335.7" cy="167.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="136.9" cy="114.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="195.3" cy="112.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="248.4" cy="189.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="93.0" cy="150.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="236.6" cy="248.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="169.0" cy="155.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="177.7" cy="206.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="179.7" cy="217.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="338.1" cy="154.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="248.1" cy="189.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="259.6" cy="261.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="144.4" cy="111.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="153.1" cy="113.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="232.6" cy="143.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="201.1" cy="127.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="89.7" cy="177.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="271.1" cy="255.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="189.8" cy="115.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="254.3" cy="191.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="222.1" cy="123.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="167.2" cy="118.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="225.6" cy="243.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="172.0" cy="203.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="111.9" cy="130.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="185.9" cy="114.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="306.1" cy="233.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="172.7" cy="190.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="244.0" cy="170.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="346.8" cy="183.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="165.0" cy="164.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="88.7" cy="175.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="71.6" cy="184.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="188.3" cy="107.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="336.6" cy="160.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="338.7" cy="180.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="248.2" cy="243.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="305.4" cy="227.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="104.8" cy="139.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="258.9" cy="171.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="216.3" cy="120.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="169.4" cy="165.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="258.8" cy="247.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="321.5" cy="196.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="240.3" cy="157.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="85.8" cy="196.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="305.1" cy="233.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="233.2" cy="138.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="128.0" cy="114.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="192.7" cy="231.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="83.6" cy="175.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="99.4" cy="148.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="169.8" cy="176.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="314.7" cy="223.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="237.0" cy="252.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="272.8" cy="247.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="164.6" cy="97.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="228.4" cy="241.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="259.3" cy="256.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="310.3" cy="237.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="263.3" cy="243.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="326.3" cy="186.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="216.4" cy="119.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="332.8" cy="209.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="192.2" cy="231.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="166.0" cy="162.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="167.5" cy="171.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="125.4" cy="122.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="200.4" cy="127.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="193.1" cy="217.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="245.0" cy="171.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="325.2" cy="193.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="296.3" cy="233.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="95.4" cy="160.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="181.3" cy="194.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="174.5" cy="109.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="258.1" cy="251.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="289.3" cy="247.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="221.5" cy="247.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="343.0" cy="179.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="237.6" cy="245.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="171.8" cy="173.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="168.7" cy="169.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="225.7" cy="141.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="141.1" cy="117.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="297.4" cy="246.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="189.1" cy="122.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="182.2" cy="188.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="337.0" cy="194.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="107.6" cy="144.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="244.7" cy="167.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="243.3" cy="143.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="89.6" cy="192.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="246.6" cy="178.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="205.0" cy="115.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="158.1" cy="108.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="115.0" cy="133.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="178.9" cy="208.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="206.0" cy="234.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="168.9" cy="179.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="263.2" cy="191.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="132.3" cy="119.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="180.9" cy="178.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="197.3" cy="110.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="170.9" cy="110.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="83.9" cy="179.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="213.6" cy="250.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="313.0" cy="220.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="330.9" cy="202.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="230.1" cy="132.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="318.1" cy="211.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="255.6" cy="178.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="117.7" cy="131.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="244.3" cy="255.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="253.9" cy="196.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="173.7" cy="171.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="95.0" cy="163.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="239.7" cy="158.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="232.4" cy="143.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="166.0" cy="109.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="341.4" cy="161.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="226.1" cy="257.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="248.7" cy="167.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="302.2" cy="237.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="281.7" cy="243.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="318.2" cy="202.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="153.2" cy="115.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="197.4" cy="120.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="244.0" cy="202.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="272.1" cy="251.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="126.9" cy="122.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="190.7" cy="215.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="153.3" cy="110.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="256.6" cy="178.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="205.6" cy="239.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="202.1" cy="130.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="232.1" cy="129.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="250.6" cy="175.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="163.3" cy="168.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="216.5" cy="115.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="353.9" cy="170.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="266.5" cy="251.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="89.2" cy="155.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="213.9" cy="237.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="196.4" cy="114.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="191.4" cy="225.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="248.8" cy="258.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="82.5" cy="159.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="231.5" cy="237.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="306.4" cy="235.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="218.0" cy="129.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="106.9" cy="135.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="85.6" cy="172.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="339.3" cy="171.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="234.0" cy="253.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="83.1" cy="208.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="111.6" cy="130.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="281.7" cy="234.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="115.5" cy="119.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="247.3" cy="248.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="128.7" cy="120.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="237.8" cy="249.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="169.9" cy="180.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="231.9" cy="146.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="181.5" cy="200.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="103.5" cy="141.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="260.1" cy="217.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="139.8" cy="121.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="330.9" cy="201.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="136.9" cy="120.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="337.2" cy="155.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="302.4" cy="223.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="275.3" cy="249.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="188.6" cy="111.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="213.4" cy="133.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="210.2" cy="123.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="151.1" cy="109.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="340.9" cy="157.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="85.4" cy="197.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="223.6" cy="239.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="247.6" cy="162.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="288.2" cy="246.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="81.2" cy="195.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="72.4" cy="195.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="155.9" cy="106.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="182.0" cy="214.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="122.8" cy="121.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="216.3" cy="258.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="90.8" cy="166.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="320.8" cy="220.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="342.7" cy="156.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="203.3" cy="234.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="249.0" cy="192.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="171.9" cy="109.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="211.8" cy="239.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="143.7" cy="115.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="175.2" cy="204.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="97.0" cy="153.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="74.3" cy="193.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="310.9" cy="225.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="328.5" cy="201.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="83.9" cy="187.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="315.9" cy="237.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="142.2" cy="118.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="153.4" cy="113.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="334.1" cy="194.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="253.2" cy="172.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="98.2" cy="148.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="117.3" cy="126.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="234.5" cy="142.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="197.0" cy="114.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="170.3" cy="191.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="270.6" cy="241.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="184.9" cy="104.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="259.9" cy="206.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="91.2" cy="151.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="329.5" cy="212.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="188.8" cy="212.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="224.3" cy="144.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="118.0" cy="126.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="88.5" cy="168.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="159.7" cy="118.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="247.1" cy="176.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="312.4" cy="227.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="270.5" cy="248.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="226.0" cy="140.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="86.6" cy="166.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="195.6" cy="117.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="307.8" cy="238.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="80.1" cy="168.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="241.1" cy="149.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="183.4" cy="210.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="178.8" cy="179.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="165.1" cy="152.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="293.0" cy="237.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="211.7" cy="255.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="247.7" cy="155.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="235.4" cy="132.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="92.7" cy="156.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="182.9" cy="229.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="329.8" cy="190.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="324.5" cy="213.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="82.9" cy="193.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="323.5" cy="206.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="177.7" cy="200.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="126.7" cy="110.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="212.1" cy="234.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="293.9" cy="241.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="99.4" cy="138.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="316.0" cy="219.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="179.6" cy="111.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="238.7" cy="159.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="177.8" cy="188.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="336.2" cy="182.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="180.0" cy="204.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="330.7" cy="181.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="222.1" cy="128.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="205.5" cy="226.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="141.3" cy="118.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="173.7" cy="116.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="158.6" cy="126.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="288.6" cy="250.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="331.2" cy="203.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="224.2" cy="252.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="262.1" cy="186.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="200.3" cy="229.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="300.4" cy="231.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="190.4" cy="227.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="104.7" cy="154.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="217.8" cy="116.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="177.2" cy="193.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="392.7" cy="91.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="47.3" cy="277.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="211.4" cy="305.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="384.1" cy="286.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="55.9" cy="82.6" r="4.5" style="fill:var(--acento)"/>
+<text x="680" y="28" text-anchor="middle" style="fill:var(--tinta);font-size:24px;font-weight:800">DBSCAN</text>
+<rect x="470" y="44" width="420" height="300" rx="8" style="fill:none;stroke:var(--regla);stroke-width:2"/>
+<circle cx="690.9" cy="250.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="648.5" cy="226.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="709.2" cy="169.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="713.1" cy="249.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="734.2" cy="240.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="539.9" cy="186.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="730.7" cy="247.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="686.5" cy="241.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="672.1" cy="124.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="566.8" cy="128.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="795.2" cy="178.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="707.9" cy="174.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="647.6" cy="225.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="752.3" cy="250.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="708.7" cy="170.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="623.4" cy="110.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="781.4" cy="201.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="593.8" cy="113.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="722.5" cy="255.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="634.6" cy="184.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="661.1" cy="221.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="590.6" cy="119.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="551.6" cy="157.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="555.1" cy="161.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="713.3" cy="258.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="561.8" cy="147.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="664.2" cy="231.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="802.4" cy="180.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="735.8" cy="250.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="795.7" cy="167.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="596.9" cy="114.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="655.3" cy="112.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="708.4" cy="189.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="553.0" cy="150.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="696.6" cy="248.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="629.0" cy="155.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="637.7" cy="206.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="639.7" cy="217.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="798.1" cy="154.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="708.1" cy="189.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="719.6" cy="261.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="604.4" cy="111.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="613.1" cy="113.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="692.6" cy="143.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="661.1" cy="127.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="549.7" cy="177.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="731.1" cy="255.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="649.8" cy="115.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="714.3" cy="191.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="682.1" cy="123.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="627.2" cy="118.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="685.6" cy="243.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="632.0" cy="203.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="571.9" cy="130.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="645.9" cy="114.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="766.1" cy="233.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="632.7" cy="190.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="704.0" cy="170.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="806.8" cy="183.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="625.0" cy="164.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="548.7" cy="175.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="531.6" cy="184.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="648.3" cy="107.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="796.6" cy="160.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="798.7" cy="180.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="708.2" cy="243.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="765.4" cy="227.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="564.8" cy="139.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="718.9" cy="171.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="676.3" cy="120.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="629.4" cy="165.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="718.8" cy="247.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="781.5" cy="196.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="700.3" cy="157.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="545.8" cy="196.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="765.1" cy="233.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="693.2" cy="138.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="588.0" cy="114.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="652.7" cy="231.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="543.6" cy="175.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="559.4" cy="148.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="629.8" cy="176.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="774.7" cy="223.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="697.0" cy="252.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="732.8" cy="247.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="624.6" cy="97.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="688.4" cy="241.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="719.3" cy="256.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="770.3" cy="237.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="723.3" cy="243.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="786.3" cy="186.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="676.4" cy="119.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="792.8" cy="209.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="652.2" cy="231.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="626.0" cy="162.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="627.5" cy="171.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="585.4" cy="122.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="660.4" cy="127.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="653.1" cy="217.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="705.0" cy="171.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="785.2" cy="193.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="756.3" cy="233.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="555.4" cy="160.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="641.3" cy="194.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="634.5" cy="109.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="718.1" cy="251.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="749.3" cy="247.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="681.5" cy="247.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="803.0" cy="179.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="697.6" cy="245.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="631.8" cy="173.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="628.7" cy="169.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="685.7" cy="141.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="601.1" cy="117.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="757.4" cy="246.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="649.1" cy="122.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="642.2" cy="188.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="797.0" cy="194.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="567.6" cy="144.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="704.7" cy="167.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="703.3" cy="143.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="549.6" cy="192.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="706.6" cy="178.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="665.0" cy="115.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="618.1" cy="108.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="575.0" cy="133.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="638.9" cy="208.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="666.0" cy="234.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="628.9" cy="179.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="723.2" cy="191.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="592.3" cy="119.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="640.9" cy="178.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="657.3" cy="110.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="630.9" cy="110.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="543.9" cy="179.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="673.6" cy="250.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="773.0" cy="220.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="790.9" cy="202.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="690.1" cy="132.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="778.1" cy="211.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="715.6" cy="178.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="577.7" cy="131.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="704.3" cy="255.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="713.9" cy="196.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="633.7" cy="171.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="555.0" cy="163.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="699.7" cy="158.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="692.4" cy="143.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="626.0" cy="109.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="801.4" cy="161.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="686.1" cy="257.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="708.7" cy="167.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="762.2" cy="237.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="741.7" cy="243.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="778.2" cy="202.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="613.2" cy="115.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="657.4" cy="120.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="704.0" cy="202.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="732.1" cy="251.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="586.9" cy="122.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="650.7" cy="215.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="613.3" cy="110.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="716.6" cy="178.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="665.6" cy="239.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="662.1" cy="130.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="692.1" cy="129.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="710.6" cy="175.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="623.3" cy="168.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="676.5" cy="115.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="813.9" cy="170.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="726.5" cy="251.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="549.2" cy="155.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="673.9" cy="237.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="656.4" cy="114.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="651.4" cy="225.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="708.8" cy="258.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="542.5" cy="159.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="691.5" cy="237.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="766.4" cy="235.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="678.0" cy="129.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="566.9" cy="135.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="545.6" cy="172.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="799.3" cy="171.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="694.0" cy="253.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="543.1" cy="208.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="571.6" cy="130.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="741.7" cy="234.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="575.5" cy="119.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="707.3" cy="248.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="588.7" cy="120.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="697.8" cy="249.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="629.9" cy="180.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="691.9" cy="146.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="641.5" cy="200.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="563.5" cy="141.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="720.1" cy="217.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="599.8" cy="121.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="790.9" cy="201.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="596.9" cy="120.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="797.2" cy="155.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="762.4" cy="223.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="735.3" cy="249.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="648.6" cy="111.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="673.4" cy="133.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="670.2" cy="123.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="611.1" cy="109.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="800.9" cy="157.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="545.4" cy="197.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="683.6" cy="239.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="707.6" cy="162.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="748.2" cy="246.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="541.2" cy="195.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="532.4" cy="195.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="615.9" cy="106.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="642.0" cy="214.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="582.8" cy="121.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="676.3" cy="258.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="550.8" cy="166.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="780.8" cy="220.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="802.7" cy="156.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="663.3" cy="234.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="709.0" cy="192.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="631.9" cy="109.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="671.8" cy="239.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="603.7" cy="115.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="635.2" cy="204.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="557.0" cy="153.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="534.3" cy="193.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="770.9" cy="225.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="788.5" cy="201.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="543.9" cy="187.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="775.9" cy="237.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="602.2" cy="118.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="613.4" cy="113.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="794.1" cy="194.4" r="4.5" style="fill:var(--acento)"/>
+<circle cx="713.2" cy="172.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="558.2" cy="148.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="577.3" cy="126.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="694.5" cy="142.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="657.0" cy="114.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="630.3" cy="191.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="730.6" cy="241.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="644.9" cy="104.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="719.9" cy="206.9" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="551.2" cy="151.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="789.5" cy="212.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="648.8" cy="212.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="684.3" cy="144.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="578.0" cy="126.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="548.5" cy="168.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="619.7" cy="118.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="707.1" cy="176.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="772.4" cy="227.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="730.5" cy="248.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="686.0" cy="140.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="546.6" cy="166.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="655.6" cy="117.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="767.8" cy="238.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="540.1" cy="168.6" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="701.1" cy="149.4" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="643.4" cy="210.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="638.8" cy="179.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="625.1" cy="152.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="753.0" cy="237.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="671.7" cy="255.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="707.7" cy="155.8" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="695.4" cy="132.0" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="552.7" cy="156.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="642.9" cy="229.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="789.8" cy="190.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="784.5" cy="213.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="542.9" cy="193.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="783.5" cy="206.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="637.7" cy="200.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="586.7" cy="110.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="672.1" cy="234.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="753.9" cy="241.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="559.4" cy="138.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="776.0" cy="219.5" r="4.5" style="fill:var(--acento)"/>
+<circle cx="639.6" cy="111.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="698.7" cy="159.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="637.8" cy="188.8" r="4.5" style="fill:var(--acento)"/>
+<circle cx="796.2" cy="182.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="640.0" cy="204.0" r="4.5" style="fill:var(--acento)"/>
+<circle cx="790.7" cy="181.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="682.1" cy="128.3" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="665.5" cy="226.7" r="4.5" style="fill:var(--acento)"/>
+<circle cx="601.3" cy="118.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="633.7" cy="116.7" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="618.6" cy="126.1" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="748.6" cy="250.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="791.2" cy="203.9" r="4.5" style="fill:var(--acento)"/>
+<circle cx="684.2" cy="252.3" r="4.5" style="fill:var(--acento)"/>
+<circle cx="722.1" cy="186.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="660.3" cy="229.2" r="4.5" style="fill:var(--acento)"/>
+<circle cx="760.4" cy="231.6" r="4.5" style="fill:var(--acento)"/>
+<circle cx="650.4" cy="227.1" r="4.5" style="fill:var(--acento)"/>
+<circle cx="564.7" cy="154.5" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="677.8" cy="116.2" r="4.5" style="fill:var(--caja-diagrama)"/>
+<circle cx="637.2" cy="193.8" r="4.5" style="fill:var(--acento)"/>
+<path d="M846.7,85.9L858.7,97.9M846.7,97.9L858.7,85.9" style="stroke:var(--tinta);stroke-width:3"/>
+<path d="M501.3,271.6L513.3,283.6M501.3,283.6L513.3,271.6" style="stroke:var(--tinta);stroke-width:3"/>
+<path d="M665.4,299.4L677.4,311.4M665.4,311.4L677.4,299.4" style="stroke:var(--tinta);stroke-width:3"/>
+<path d="M838.1,280.9L850.1,292.9M838.1,292.9L850.1,280.9" style="stroke:var(--tinta);stroke-width:3"/>
+<path d="M509.9,76.6L521.9,88.6M509.9,88.6L521.9,76.6" style="stroke:var(--tinta);stroke-width:3"/>
+</svg></figure>
+    <div class="dos-columnas" style="grid-template-columns: 1.3fr 1fr; gap: calc(var(--u) * 4)">
+      <table class="tabla" style="font-size: calc(var(--u) * 2.7)">
+        <thead><tr><th>Algoritmo</th><th>Coincidencia</th><th>Ruido</th></tr></thead>
+        <tbody>
+          <tr><td>K-Means, k = 2</td><td class="resultado">0,23</td><td>no lo detecta: corta con una recta</td></tr>
+          <tr><td>Aglomerativo, enlace simple</td><td class="resultado">0,00</td><td>un punto suelto se queda con un grupo</td></tr>
+          <tr><td>DBSCAN</td><td class="resultado">1,00</td><td>marca los 5 sueltos (×)</td></tr>
+        </tbody>
+      </table>
+      <p class="nota">Coincidencia: índice de Rand ajustado con las lunas reales (1 perfecta, 0 como al azar). Notebook, sección 5.3.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Cómo elegir el algoritmo de agrupamiento</h2>
+    <table class="tabla">
+      <thead><tr><th>Algoritmo</th><th>Cómo agrupa</th><th>¿Pide el número de grupos?</th><th>Cuidado</th></tr></thead>
+      <tbody>
+        <tr><td><strong>K-Means</strong></td><td>cada punto va al centro más cercano</td><td>sí, k</td><td>grupos redondos; sensible a la escala y a los atípicos</td></tr>
+        <tr><td><strong>Jerárquico aglomerativo</strong></td><td>ascendente: empieza con un grupo por punto y une los más cercanos</td><td>no al empezar: se corta el dendrograma</td><td>lento con muchos datos</td></tr>
+        <tr><td><strong>Jerárquico divisivo</strong></td><td>descendente: parte de un grupo y lo divide</td><td>no al empezar</td><td>poco usado</td></tr>
+        <tr><td><strong>DBSCAN</strong></td><td>por densidad: zonas con muchos vecinos cercanos</td><td>no; pide <code>eps</code> y <code>min_samples</code></td><td>formas arbitrarias y ruido; le cuestan densidades muy distintas</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">K-Means y el jerárquico suponen grupos compactos; DBSCAN, zonas densas. Casos típicos: segmentar clientes, agrupar píxeles de imágenes, detectar puntos raros.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Evaluación en Contacto con el Docente</h2>
+    <div class="dos-columnas">
+      <div>
+        <h3>Qué entregas</h3>
+        <ul>
+          <li>El notebook con todo el desarrollo.</li>
+          <li>Un informe PDF de 3 a 5 páginas: introducción, desarrollo técnico, resultados, reflexión y referencias APA 7.</li>
+          <li>Como anexos, los <strong>dos Aprendizajes Autónomos corregidos</strong>.</li>
+          <li>El <code>.json</code> insertado (opcional).</li>
+        </ul>
+      </div>
+      <div>
+        <h3>La plataforma dice / qué hacer</h3>
+        <ul>
+          <li><code>localhost:27017</code>: solo con MongoDB en tu computadora. En Colab, un <em>cluster</em> gratuito de MongoDB Atlas.</li>
+          <li><strong>Nunca</strong> pongas tu contraseña en el notebook ni en el PDF.</li>
+          <li>R² es del modelo entero: por fila, guarda la predicción y el residuo.</li>
+          <li>«positivo» es un ejemplo: filtra por una clase de tu dataset.</li>
+        </ul>
+        <p><a href="../ver.html?f=entregas/ecd.md">Guía completa y rúbrica</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>El paso a paso</h2>
+    <ol class="plan">
+      <li data-paso="1"><span class="min">1</span><span><strong>Consolida</strong> un solo DataFrame: tus variables, la predicción de KNN, la predicción de la regresión y su residuo. Cero nulos.</span></li>
+      <li data-paso="2"><span class="min">2</span><span><strong>Convierte</strong> a registros con <code>to_dict(orient="records")</code>.</span></li>
+      <li data-paso="3"><span class="min">3</span><span><strong>Conéctate e inserta</strong> con <code>pymongo</code>; vacía antes la colección y comprueba que <code>count_documents({})</code> coincide con tus filas.</span></li>
+      <li data-paso="4"><span class="min">4</span><span><strong>Consulta</strong> al menos tres veces: el total, una clase predicha y los residuos sobre un umbral. Explica para qué sirve cada una.</span></li>
+      <li data-paso="5"><span class="min">5</span><span><strong>Reflexiona</strong> con tu propio trabajo y <strong>escribe</strong> el informe.</span></li>
+    </ol>
+    <p class="nota">Vence el domingo 13 de diciembre. MongoDB es tema de la semana 7, pero el jueves 3 de diciembre hacemos el arranque técnico: conectarse e insertar.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Cómo se califica, y qué hacer desde hoy</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.2fr 1fr">
+      <table class="tabla" style="font-size: calc(var(--u) * 2.8)">
+        <thead><tr><th>Criterio</th><th>Puntos</th></tr></thead>
+        <tbody>
+          <tr><td>Preparación y consolidación</td><td>6,8</td></tr>
+          <tr><td>Carga en MongoDB</td><td>5,3</td></tr>
+          <tr><td>Consultas e interpretación</td><td>5,3</td></tr>
+          <tr><td>Calidad del código</td><td>3,4</td></tr>
+          <tr><td>Reflexión crítica</td><td>6,8</td></tr>
+          <tr><td>Notebook e informe</td><td>3,4</td></tr>
+          <tr><td>Referencias APA y entrega completa</td><td>3</td></tr>
+        </tbody>
+      </table>
+      <ul class="ideas compactas">
+        <li><span><strong>Guarda las predicciones</strong> de tu Aprendizaje Autónomo 2: son la materia prima.</span></li>
+        <li><span><strong>Corrige</strong> el Aprendizaje Autónomo 1 con su retroalimentación: va como anexo.</span></li>
+        <li><span><strong>Crea tu cuenta</strong> de MongoDB Atlas antes del 3 de diciembre, si usarás Colab.</span></li>
+      </ul>
+    </div>
+    <p class="nota">Es individual. Los niveles de cada criterio están redefinidos en la guía.</p>
+  </section>
+
+  <!-- ============ BLOQUE 5 · CIERRE ============ -->
+
+  <section class="diapositiva bloque" data-bloque="5">
+    <span class="numero">5</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>Series de tiempo con el CO₂, repaso de la semana y el tutor de la semana 6.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Series de tiempo: componentes y modelos</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.2fr 1fr">
+      <table class="tabla">
+        <thead><tr><th>Componente</th><th>Qué es</th><th>En una heladería</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Tendencia</strong></td><td>dirección general sostenida</td><td>vende un poco más cada año</td></tr>
+          <tr><td><strong>Estacionalidad</strong></td><td>patrón regular y predecible</td><td>sube cada temporada de calor</td></tr>
+          <tr><td><strong>Ciclo</strong></td><td>subidas y bajadas largas e irregulares</td><td>cae en una recesión o crisis</td></tr>
+          <tr><td><strong>Irregular</strong></td><td>ruido aleatorio</td><td>un feriado con lluvia</td></tr>
+        </tbody>
+      </table>
+      <ul class="ideas compactas">
+        <li><span><strong>Suavizado exponencial simple:</strong> promedia dando más peso a lo reciente; solo nivel.</span></li>
+        <li><span><strong>Holt-Winters:</strong> agrega tendencia y estacionalidad.</span></li>
+        <li><span><strong>ARIMA:</strong> combina autorregresión (AR), integración o diferencias (I) y media móvil de los errores (MA) para pronosticar.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Pronosticar el CO₂</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1.1fr">
+      <table class="tabla">
+        <thead><tr><th>Método</th><th>Qué modela</th><th>MAE, últimos 24 meses</th></tr></thead>
+        <tbody>
+          <tr data-paso="1"><td>Suavizado simple</td><td>solo el nivel</td><td class="resultado">2,42 ppm</td></tr>
+          <tr data-paso="2"><td>Holt-Winters</td><td>nivel, tendencia y estacionalidad</td><td class="resultado">0,24 ppm</td></tr>
+        </tbody>
+      </table>
+      <ul class="ideas compactas">
+        <li data-paso="1"><span>El CO₂ de Mauna Loa (1958–2001, por mes) tiene una <strong>tendencia</strong> que sube y una <strong>estacionalidad</strong> de 12 meses; casi no tiene ciclos.</span></li>
+        <li data-paso="1"><span>El suavizado simple pronostica una línea plana.</span></li>
+        <li data-paso="2"><span>Holt-Winters sigue la subida y la oscilación: su error es diez veces menor.</span></li>
+      </ul>
+    </div>
+    <p class="nota">Notebook, sección 6: entrena con todo menos los últimos 24 meses y los pronostica.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Repaso: lo que debes poder explicar</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <ul class="ideas compactas">
+        <li><span>Regresión: una Y en función de predictoras. Pendiente: tasa de cambio de Y por unidad de X. Intercepto: cruce con el eje Y.</span></li>
+        <li><span>Error o residuo: real − predicho. R²: proporción de la variación explicada. El MSE eleva al cuadrado y castiga los errores grandes.</span></li>
+        <li><span>Supuestos: linealidad, independencia, varianza constante de los residuos (homocedasticidad), normalidad; con varias X, sin multicolinealidad.</span></li>
+        <li><span>Logística: probabilidad de un evento binario con la sigmoide. No lineal: la tasa de cambio no es constante.</span></li>
+      </ul>
+      <ul class="ideas compactas">
+        <li><span>Series: tendencia (general y sostenida), estacionalidad (regular y predecible), ciclo (recesiones, crisis) e irregular.</span></li>
+        <li><span>Holt-Winters suma tendencia y estacionalidad al suavizado simple. ARIMA combina AR, I y MA.</span></li>
+        <li><span>K-Means pide k. Jerárquico aglomerativo: ascendente; divisivo: descendente.</span></li>
+        <li><span>DBSCAN: por densidad, sin fijar el número de grupos, con formas arbitrarias y ruido.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Cómo usar el tutor</h2>
+    <ol>
+      <li>Abre el sitio del curso y pulsa <strong>Copiar tutor</strong> en la semana 6. También puedes <a href="../ver.html?f=semana-06/tutor.md">abrirlo aquí</a>.</li>
+      <li>Pégalo completo en ChatGPT, Gemini o Claude (sirve la versión gratuita).</li>
+      <li>Conversa 20–30 minutos. Te hará preguntas y no te dará respuestas.</li>
+      <li>Al final, envía tu ticket de entrada en el <a href="https://forms.cloud.microsoft/r/JaPVYC1zKA">formulario de tickets</a> hasta las 12:00 del jueves 3 de diciembre.</li>
+    </ol>
+    <p class="nota">Si tienes poco tiempo, escribe RÁPIDO al empezar: irá directo a las preguntas de control.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Antes de irnos</h2>
+    <ul class="cierre-lista">
+      <li><span class="que">Este domingo, 29 nov</span><span>Aprendizaje Práctico de la semana 5.</span></li>
+      <li><span class="que">Aprendizaje Autónomo 2</span><span>Vence el domingo 6 de diciembre. Tu regresión, como hoy: ecuación, R², correlación, <code>regplot</code> y una mirada a los residuos. <a href="../ver.html?f=entregas/aa2.md">Guía y rúbrica</a>.</span></li>
+      <li><span class="que">Si ves la grabación</span><span>Ejecuta el <a href="https://colab.research.google.com/github/carlosandresat/uide-big-data-online/blob/main/semana-05/ejemplos/regresion-clustering.ipynb">notebook de hoy</a> en Colab y resuelve su sección 7: otra recta, otros grupos, tu dataset y las columnas de predicción y residuo para el trabajo final.</span></li>
+      <li><span class="que">Próxima semana</span><span>Anomalías y ETL, el jueves 3 de diciembre, con el arranque técnico de MongoDB: crea antes tu cuenta de Atlas. Usa el <a href="../ver.html?f=semana-06/tutor.md">tutor de la semana 6</a>.</span></li>
+    </ul>
+  </section>
+
+</main>
+<script src="../assets/presentacion.js"></script>
+<script src="anim-kmeans.js"></script>
+</body>
+</html>
