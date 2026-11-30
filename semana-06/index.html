@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prácticas y Herramientas de Big Data · Semana 6</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;600&family=Overpass:wght@400;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="../assets/presentacion.css">
+  <script src="../assets/tema.js"></script>
+</head>
+<body data-curso="big-data" data-formato="guiada" data-bloque2="Anomalías: qué y cómo" data-bloque3="Colab: anomalías" data-bloque4="ETL y MongoDB">
+<div class="barra-lectura">
+  <a href="../index.html">Volver al curso</a>
+  <button type="button" class="boton" data-alternar-tema>Modo oscuro</button>
+</div>
+<main class="escenario">
+
+  <section class="diapositiva portada">
+    <div class="portada-panel">
+      <span>Semana</span>
+      <span class="semana-numero">6</span>
+      <span>de 7</span>
+    </div>
+    <div class="portada-texto">
+      <p class="curso">Prácticas y Herramientas de Big Data</p>
+      <h1>Detección de anomalías y ETL</h1>
+      <p class="objetivo">Detectar valores anómalos sabiendo qué supone cada método, armar un ETL que limpia, valida y guarda en el formato adecuado, y dar el primer paso con MongoDB para el trabajo final, practicándolo en Colab con los vinos.</p>
+      <p class="fecha">Jueves 3 de diciembre · 19:00</p>
+      <div class="recorrido-completo"></div>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Plan de hoy</h2>
+    <ol class="plan">
+      <li data-bloque="1">Pista para el Aprendizaje Práctico y abrimos el notebook de hoy en Colab.</li>
+      <li data-bloque="2">Qué es una anomalía y cómo se mide: z-score, rango intercuartílico, diagrama de caja y percentiles.</li>
+      <li data-bloque="3">En Colab: la IA busca vinos con un SO₂ anómalo y comparamos lo que marca cada método.</li>
+      <li data-bloque="4">ETL y ELT, formatos y <em>data warehouse</em>; arranque técnico del trabajo final con MongoDB.</li>
+      <li data-bloque="5">Repaso, el Aprendizaje Autónomo 2 que vence el domingo y el tutor de la semana 7.</li>
+    </ol>
+  </section>
+
+  <!-- ============ BLOQUE 1 · PUENTE ============ -->
+
+  <section class="diapositiva bloque" data-bloque="1">
+    <span class="numero">1</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Para el Aprendizaje Práctico de este domingo</h2>
+    <p class="pista">Para cada anomalía, pregúntate: ¿es rara sola, solo en su contexto o solo en grupo? Ten claros la desviación estándar, cuánto cubre la normal a una, dos y tres desviaciones, y cómo se calcula el IQR. En ETL: el orden de las letras, qué transformación es básica y cuál avanzada, y qué formato guarda por filas, por columnas o en jerarquía.</p>
+    <p class="nota">Una pista, no la pregunta. El cuestionario vence el domingo 6 de diciembre, el mismo día que el Aprendizaje Autónomo 2.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Abre ya el notebook de hoy</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.3fr 1fr">
+      <ol class="plan">
+        <li><span class="min">1</span><span>Abre el enlace del chat o el botón de la derecha. Se abre en <strong>Google Colab</strong>.</span></li>
+        <li><span class="min">2</span><span><strong>Archivo → Guardar una copia en Drive.</strong> Así puedes editarlo.</span></li>
+        <li><span class="min">3</span><span>Ejecuta la primera celda con <strong>Shift + Enter</strong>. Debe mostrar <code>(1599, 12)</code> y <code>(1359, 12)</code>.</span></li>
+      </ol>
+      <div>
+        <p><a class="boton" href="https://colab.research.google.com/github/carlosandresat/uide-big-data-online/blob/main/semana-06/ejemplos/anomalias-etl.ipynb">Abrir en Colab</a></p>
+        <p class="nota" style="margin-top: 1em">Los mismos vinos de las semanas 3 a 5. Lo usamos en los bloques 3 y 4; su sección 5 es el ejercicio para quien ve la grabación.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BLOQUE 2 · ANOMALÍAS: QUÉ Y CÓMO ============ -->
+
+  <section class="diapositiva bloque" data-bloque="2">
+    <span class="numero">2</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>Qué es una anomalía y cómo se mide: z-score, rango intercuartílico, diagrama de caja y percentiles.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Tres ideas para llevarse</h2>
+    <ul class="ideas">
+      <li data-paso="1"><span><strong>Una anomalía es un dato que no encaja</strong>: solo, en su contexto o en grupo. Detectarla no es borrarla: puede ser un error o el dato más valioso (un fraude).</span></li>
+      <li data-paso="2"><span><strong>Cada método supone algo.</strong> El z-score mide cuántas desviaciones estándar se aleja un valor de la media y supone datos casi normales; el IQR usa cuartiles y aguanta mejor los extremos.</span></li>
+      <li data-paso="3"><span><strong>ETL: extraer, transformar y cargar.</strong> Se limpia, se valida, se deriva y se vincula antes de guardar en el destino, en el formato adecuado.</span></li>
+    </ul>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Tres tipos de anomalía y la regla de la normal</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.2fr 1fr">
+      <table class="tabla">
+        <thead><tr><th>Tipo</th><th>Qué la hace rara</th><th>Ejemplo</th></tr></thead>
+        <tbody>
+          <tr data-paso="1"><td><strong>Puntual</strong></td><td>un único valor que se desvía mucho del resto</td><td>una compra de 9000 $ entre compras de 40 $</td></tr>
+          <tr data-paso="2"><td><strong>Contextual</strong></td><td>solo es rara en cierto momento o lugar</td><td>30 °C es normal en Guayaquil, raro en Quito de madrugada</td></tr>
+          <tr data-paso="3"><td><strong>Colectiva</strong></td><td>cada valor es normal; el grupo junto no</td><td>50 compras de 1 $ seguidas con la misma tarjeta</td></tr>
+        </tbody>
+      </table>
+      <div data-paso="4">
+        <p>En una distribución normal, con forma de campana simétrica:</p>
+        <table class="tabla">
+          <thead><tr><th>Dentro de</th><th>Porcentaje</th></tr></thead>
+          <tbody>
+            <tr><td>± 1 desviación</td><td class="resultado">68 %</td></tr>
+            <tr><td>± 2 desviaciones</td><td class="resultado">95 %</td></tr>
+            <tr><td>± 3 desviaciones</td><td class="resultado">99,7 %</td></tr>
+          </tbody>
+        </table>
+        <p class="nota" style="margin-top: 0.6em">Con 100 000 datos normales simulados: 68,4 %, 95,5 % y 99,7 %.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="diapositiva pregunta">
+    <p class="nota">Responde en el Forms del chat de la reunión</p>
+    <p class="enunciado">Las compras tienen media de 100 $ y desviación estándar de 40 $. ¿Cuál es el z-score de una compra de 260 $?</p>
+    <ol class="opciones">
+      <li>1,6</li>
+      <li>2,6</li>
+      <li>4,0</li>
+      <li>6,5</li>
+    </ol>
+  </section>
+
+  <section class="diapositiva">
+    <h2>El z-score, paso a paso</h2>
+    <table class="tabla">
+      <thead><tr><th>Paso</th><th>Cálculo</th><th>Resultado</th></tr></thead>
+      <tbody>
+        <tr data-paso="1"><td>Distancia a la media</td><td>260 − 100</td><td class="resultado">160 $</td></tr>
+        <tr data-paso="2"><td>En desviaciones estándar</td><td>160 / 40</td><td class="resultado">z = 4,0</td></tr>
+        <tr data-paso="3"><td>¿Anómala con umbral 3?</td><td>|4,0| &gt; 3</td><td class="resultado">sí</td></tr>
+      </tbody>
+    </table>
+    <ul class="ideas compactas">
+      <li data-paso="3"><span>1,6 divide la distancia entre la media; 2,6 y 6,5 dividen el monto sin restar la media. El z-score siempre mide <strong>distancia a la media en desviaciones estándar</strong>.</span></li>
+      <li data-paso="3"><span>La desviación estándar mide la dispersión respecto a la media: cuanto mayor, más separados están los datos.</span></li>
+    </ul>
+  </section>
+
+  <section class="diapositiva">
+    <h2>El IQR y el diagrama de caja, a mano</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.1fr 1fr">
+      <div>
+        <p>Diez compras, ordenadas:</p>
+        <p style="font-family: var(--f-codigo); font-size: calc(var(--u) * 3); white-space: nowrap">12 15 18 20 22 25 28 30 35 <strong style="color: var(--acento)">90</strong></p>
+        <table class="tabla" style="margin-top: 0.6em">
+          <tbody>
+            <tr data-paso="1"><td>Q1 (el 25 % queda debajo)</td><td class="resultado">18,5</td></tr>
+            <tr data-paso="1"><td>Q3 (el 75 % queda debajo)</td><td class="resultado">29,5</td></tr>
+            <tr data-paso="2"><td>IQR = Q3 − Q1</td><td class="resultado">11</td></tr>
+            <tr data-paso="3"><td>Límites: Q1 − 1,5·IQR y Q3 + 1,5·IQR</td><td class="resultado">2 y 46</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="ideas compactas">
+        <li data-paso="3"><span>90 queda fuera: es <strong>atípico</strong> según el IQR.</span></li>
+        <li data-paso="4"><span>El <strong>diagrama de caja</strong> lo dibuja: la caja va de Q1 a Q3, la línea interior es la mediana y los bigotes llegan hasta el último dato dentro de los límites. Lo que queda fuera se dibuja como punto suelto.</span></li>
+        <li data-paso="5"><span>Su z-score es solo 2,70: el propio 90 infla la desviación (22,4) y <strong>se esconde</strong> del umbral 3.</span></li>
+      </ul>
+    </div>
+    <p class="nota">Cuartiles con interpolación lineal, como los calcula pandas. Notebook, anexo.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Z-score frente a IQR en 40 montos</h2>
+    <figure id="anim-anomalias"><figcaption class="solo-lector">Cuarenta montos sesgados: los dos más extremos inflan la desviación estándar hasta 109,17, así que el criterio |z| &gt; 3 solo marca 420 y 610; el criterio del rango intercuartílico, Q3 + 1,5·IQR = 111,4, marca además 130. <span data-paso="1"></span><span data-paso="2"></span><span data-paso="3"></span><span data-paso="4"></span><span data-paso="5"></span><span data-paso="6"></span></figcaption></figure>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Qué supone cada método</h2>
+    <table class="tabla">
+      <thead><tr><th>Método</th><th>Marca como anómalo</th><th>Funciona bien si…</th></tr></thead>
+      <tbody>
+        <tr data-paso="1"><td><strong>z-score</strong></td><td>|z| &gt; 3: a más de 3 desviaciones de la media</td><td>los datos son casi normales (campana simétrica)</td></tr>
+        <tr data-paso="2"><td><strong>IQR × 1,5</strong></td><td>fuera de Q1 − 1,5·IQR y Q3 + 1,5·IQR</td><td>hay extremos que inflarían la media; en colas largas marca mucho</td></tr>
+        <tr data-paso="3"><td><strong>Percentiles</strong></td><td>por debajo del 1 % o por encima del 99 %</td><td>se quiere revisar un porcentaje fijo, haya o no anomalías reales</td></tr>
+        <tr data-paso="4"><td><strong>Transformar</strong></td><td>z-score del logaritmo</td><td>la variable es positiva y sesgada a la derecha (montos, tiempos)</td></tr>
+      </tbody>
+    </table>
+    <p class="nota" data-paso="5">Ningún método decide solo: el umbral es una decisión del negocio, y una anomalía se mira antes de borrarla.</p>
+  </section>
+
+  <!-- ============ BLOQUE 3 · COLAB: ANOMALÍAS ============ -->
+
+  <section class="diapositiva bloque" data-bloque="3">
+    <span class="numero">3</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>En Colab: la IA busca vinos con un SO₂ anómalo; comparamos lo que marca cada método.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Le pedimos a la IA detectar anomalías</h2>
+    <div class="dos-columnas">
+      <div>
+        <p>Le pedimos a la IA:</p>
+        <pre class="prompt">Tengo los vinos en un DataFrame vinos. Detecta los vinos con SO₂ total anómalo.</pre>
+        <p style="margin-top: 0.8em">Respondió con un z-score y umbral 3:</p>
+        <pre class="compacto"><code>z = (so2 - so2.mean()) / so2.std()
+anomalos = so2[z.abs() &gt; 3]</code></pre>
+      </div>
+      <div>
+        <h3>Para interpretar su respuesta</h3>
+        <ul>
+          <li data-paso="1">¿Qué supone el z-score sobre la forma de los datos? ¿Se cumple?</li>
+          <li data-paso="2">¿Cuántos marca, y cuántos marcaría el IQR?</li>
+          <li data-paso="3">¿Puede marcar un SO₂ demasiado bajo?</li>
+        </ul>
+      </div>
+    </div>
+    <p class="nota">Notebook, secciones 2.1 a 2.5. El SO₂ total (mg/L) es el conservante del vino.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Lo que encontró, y lo que encuentran otros métodos</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1.25fr">
+      <table class="tabla">
+        <thead><tr><th>SO₂ total</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>Media</td><td>46,8</td></tr>
+          <tr><td>Mediana</td><td>38</td></tr>
+          <tr><td>Desviación estándar</td><td>33,4</td></tr>
+          <tr><td>Asimetría</td><td class="resultado">1,54</td></tr>
+        </tbody>
+      </table>
+      <table class="tabla">
+        <thead><tr><th>Método</th><th>Límites (mg/L)</th><th>Vinos</th></tr></thead>
+        <tbody>
+          <tr data-paso="1"><td>z-score, |z| &gt; 3</td><td>−53,4 a 147,1</td><td class="resultado">12</td></tr>
+          <tr data-paso="2"><td>IQR × 1,5</td><td>−39,5 a 124,5</td><td class="resultado">45</td></tr>
+          <tr data-paso="3"><td>percentiles 1 y 99</td><td>8 a 145,8</td><td class="resultado">20</td></tr>
+          <tr data-paso="4"><td>z-score de log(SO₂)</td><td>—</td><td class="resultado">0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="ideas compactas">
+      <li data-paso="1"><span>La media supera a la mediana y la asimetría es 1,54: una <strong>cola larga a la derecha</strong>, no una campana.</span></li>
+      <li data-paso="1"><span>El límite inferior del z-score es negativo: <strong>ningún vino puede salir anómalo por tener poco SO₂</strong>.</span></li>
+    </ul>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Dónde corta cada método</h2>
+    <figure><svg viewBox="0 0 760 400" role="img" aria-label="Histograma del SO₂ total de 1359 vinos, en barras de 10 mg/L: la mayoría está entre 10 y 60, con una cola larga a la derecha. El límite del rango intercuartílico está en 124,5 mg/L y el del z-score en 147,1; dos vinos, con 278 y 289 mg/L, quedan muy lejos del resto." style="width:100%;height:auto;max-height:calc(var(--u) * 40);display:block;font-family:var(--f-texto)">
+<line x1="70" x2="740" y1="330.0" y2="330.0" style="stroke:var(--regla);stroke-width:1"/><text x="60" y="337.0" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">0</text>
+<line x1="70" x2="740" y1="230.0" y2="230.0" style="stroke:var(--regla);stroke-width:1"/><text x="60" y="237.0" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">100</text>
+<line x1="70" x2="740" y1="130.0" y2="130.0" style="stroke:var(--regla);stroke-width:1"/><text x="60" y="137.0" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">200</text>
+<line x1="70" x2="740" y1="30.0" y2="30.0" style="stroke:var(--regla);stroke-width:1"/><text x="60" y="37.0" text-anchor="end" style="fill:var(--tinta-suave);font-size:19px">300</text>
+<text x="70.0" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">0</text>
+<text x="181.7" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">50</text>
+<text x="293.3" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">100</text>
+<text x="405.0" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">150</text>
+<text x="516.7" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">200</text>
+<text x="628.3" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">250</text>
+<text x="740.0" y="358" text-anchor="middle" style="fill:var(--tinta-suave);font-size:19px">300</text>
+<rect x="71.0" y="300.0" width="20.3" height="30.0" style="fill:var(--caja-diagrama)"/>
+<rect x="93.3" y="75.0" width="20.3" height="255.0" style="fill:var(--caja-diagrama)"/>
+<rect x="115.7" y="79.0" width="20.3" height="251.0" style="fill:var(--caja-diagrama)"/>
+<rect x="138.0" y="159.0" width="20.3" height="171.0" style="fill:var(--caja-diagrama)"/>
+<rect x="160.3" y="160.0" width="20.3" height="170.0" style="fill:var(--caja-diagrama)"/>
+<rect x="182.7" y="223.0" width="20.3" height="107.0" style="fill:var(--caja-diagrama)"/>
+<rect x="205.0" y="230.0" width="20.3" height="100.0" style="fill:var(--caja-diagrama)"/>
+<rect x="227.3" y="274.0" width="20.3" height="56.0" style="fill:var(--caja-diagrama)"/>
+<rect x="249.7" y="269.0" width="20.3" height="61.0" style="fill:var(--caja-diagrama)"/>
+<rect x="272.0" y="287.0" width="20.3" height="43.0" style="fill:var(--caja-diagrama)"/>
+<rect x="294.3" y="297.0" width="20.3" height="33.0" style="fill:var(--caja-diagrama)"/>
+<rect x="316.7" y="304.0" width="20.3" height="26.0" style="fill:var(--caja-diagrama)"/>
+<rect x="339.0" y="311.0" width="20.3" height="19.0" style="fill:var(--acento)"/>
+<rect x="361.3" y="319.0" width="20.3" height="11.0" style="fill:var(--acento)"/>
+<rect x="383.7" y="313.0" width="20.3" height="17.0" style="fill:var(--acento)"/>
+<rect x="406.0" y="325.0" width="20.3" height="5.0" style="fill:var(--acento)"/>
+<rect x="428.3" y="327.0" width="20.3" height="3.0" style="fill:var(--acento)"/>
+<rect x="674.0" y="327.0" width="20.3" height="3.0" style="fill:var(--acento)"/>
+<rect x="696.3" y="327.0" width="20.3" height="3.0" style="fill:var(--acento)"/>
+<line x1="348.1" x2="348.1" y1="30" y2="330" style="stroke:var(--tinta);stroke-width:2.5;stroke-dasharray:7 5"/>
+<text x="356.1" y="70" style="fill:var(--tinta);font-size:20px;font-weight:700">IQR: 124,5</text>
+<line x1="398.4" x2="398.4" y1="30" y2="330" style="stroke:var(--tinta);stroke-width:2.5;stroke-dasharray:7 5"/>
+<text x="406.4" y="98" style="fill:var(--tinta);font-size:20px;font-weight:700">z-score: 147,1</text>
+<text x="702.0" y="300.0" text-anchor="middle" style="fill:var(--acento);font-size:19px;font-weight:800">278 y 289</text>
+<text x="162.9" y="42" style="fill:var(--tinta-suave);font-size:19px">mediana 38 · media 46,8</text>
+<text x="405" y="392" text-anchor="middle" style="fill:var(--tinta);font-size:20px;font-weight:700">SO₂ total (mg/L)</text>
+<text x="22" y="180" transform="rotate(-90 22 180)" text-anchor="middle" style="fill:var(--tinta);font-size:20px;font-weight:700">vinos</text>
+</svg></figure>
+    <p class="nota">En guinda, los vinos con 120 mg/L o más. Notebook, sección 2.1.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Cómo leer estas diferencias</h2>
+    <ul class="ideas compactas">
+      <li data-paso="1"><span><strong>El z-score supone una campana.</strong> El pH, casi simétrico, cumple la regla de la normal (70,6 %, 95,8 %, 99,4 %); el azúcar residual, muy sesgado, no (91,6 % a una desviación).</span></li>
+      <li data-paso="2"><span><strong>El IQR</strong> (Q3 − Q1 = 63 − 22 = 41) no se mueve con los extremos, pero en una cola larga marca 45 vinos que solo son «altos».</span></li>
+      <li data-paso="3"><span><strong>Con el logaritmo</strong> la asimetría baja a −0,08 y no queda ningún vino anómalo: era la cola, no un error.</span></li>
+      <li data-paso="4"><span><strong>Los dos extremos</strong> (278 y 289) coinciden en todas las columnas menos el SO₂ total: parecen el mismo vino medido dos veces. Sin ellos, el umbral baja de 147,1 a 143,0 y el z-score marca 20 en vez de 10: <strong>inflaban la desviación</strong>.</span></li>
+      <li data-paso="5"><span><strong>Detectar no es borrar.</strong> Antes de quitar esos dos vinos habría que preguntar a quien hizo las mediciones.</span></li>
+    </ul>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Tu turno en el notebook</h2>
+    <ol class="plan">
+      <li><span class="min">0–1</span><span>Ve a la celda <strong>✋ Tu turno</strong> al final de la sección 2.</span></li>
+      <li><span class="min">1–4</span><span>Cambia <code>COLUMNA = "so2_total"</code> por <code>"azucar_residual"</code>, <code>"sulfatos"</code> y <code>"pH"</code>. Ejecuta cada vez con <strong>Shift + Enter</strong>.</span></li>
+      <li><span class="min">4–5</span><span>Escribe en el chat cuántos marca cada método: ¿en cuál da lo mismo el z-score con y sin logaritmo? ¿En cuál marca más el IQR? Relaciónalo con la asimetría.</span></li>
+    </ol>
+    <div class="consigna-pie">
+      <p class="nota">¿Te sale un error? Pégalo en el chat y lo vemos en pantalla.</p>
+      <button class="temporizador" type="button" data-minutos="4" aria-label="Temporizador de la consigna"></button>
+    </div>
+  </section>
+
+  <!-- ============ BLOQUE 4 · ETL Y MONGODB ============ -->
+
+  <section class="diapositiva bloque" data-bloque="4">
+    <span class="numero">4</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>ETL y ELT, formatos y <em>data warehouse</em>; arranque técnico del trabajo final con MongoDB.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>ETL o ELT, y cómo se carga</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <div>
+        <h3>El orden de las letras</h3>
+        <ul class="ideas compactas">
+          <li data-paso="1"><span><strong>ETL:</strong> extrae, <strong>transforma antes</strong> y carga datos ya limpios. Clásico de los <em>data warehouses</em>.</span></li>
+          <li data-paso="2"><span><strong>ELT:</strong> extrae, carga los datos crudos y <strong>transforma después</strong>, dentro del destino. Común en la nube y en los lagos de datos.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Tipos de carga</h3>
+        <ul class="ideas compactas">
+          <li data-paso="3"><span><strong>Completa:</strong> reemplaza todo en cada ejecución.</span></li>
+          <li data-paso="3"><span><strong>Incremental</strong> (también llamada progresiva): solo lo nuevo o modificado desde la última ejecución.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Las transformaciones de un ETL</h2>
+    <table class="tabla">
+      <thead><tr><th></th><th>Transformación</th><th>En el notebook, con los vinos</th></tr></thead>
+      <tbody>
+        <tr data-paso="1"><td rowspan="3"><strong>Básicas</strong></td><td>eliminación de duplicados</td><td>quita 240 filas repetidas: de 1599 a 1359</td></tr>
+        <tr data-paso="1"><td>revisión de formato</td><td>«fixed acidity» → <code>acidez_fija</code></td></tr>
+        <tr data-paso="1"><td>limpieza y validación con reglas</td><td>pH entre 0 y 14; SO₂ libre ≤ SO₂ total: 0 incumplen</td></tr>
+        <tr data-paso="2"><td rowspan="3"><strong>Avanzadas</strong></td><td>derivación: valores nuevos a partir de otros</td><td><code>so2_ligado = so2_total − so2_libre</code> y la calidad</td></tr>
+        <tr data-paso="2"><td>vinculación: unir registros de distintas fuentes</td><td>el mismo cliente en ventas y en el CRM</td></tr>
+        <tr data-paso="2"><td>agregación, división de atributos, cifrado</td><td>promedio por calidad, fecha → año y mes</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">Una regla de validación sale del dominio, no de los datos: <code>between(x.min(), x.max())</code> nunca falla. Notebook, sección 3.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Formatos: filas, columnas o jerarquía</h2>
+    <table class="tabla">
+      <thead><tr><th>Formato</th><th>Cómo guarda</th><th>Para qué</th><th>Los 1359 vinos</th></tr></thead>
+      <tbody>
+        <tr><td><strong>CSV</strong></td><td>texto, por filas</td><td>intercambio simple, legible</td><td>95,6 KB</td></tr>
+        <tr><td><strong>JSON</strong></td><td>texto, pares clave-valor jerárquicos</td><td>APIs, MongoDB</td><td>330,5 KB</td></tr>
+        <tr><td><strong>Parquet</strong></td><td>binario, <strong>por columnas</strong>, comprimido</td><td>análisis: lee solo las columnas que usa</td><td class="resultado">33,1 KB</td></tr>
+        <tr><td><strong>Avro</strong></td><td>binario, <strong>por filas</strong>, esquema en JSON</td><td>escribir registros y cambiar el esquema</td><td>—</td></tr>
+        <tr><td><strong>ORC</strong></td><td>binario, por columnas</td><td>ecosistema Hadoop y Hive</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">Parquet y Avro son binarios los dos: la diferencia es columnas frente a filas. El JSON pesa más porque repite los nombres en cada fila.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Dentro de un <em>data warehouse</em></h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <div>
+        <h3>Componentes</h3>
+        <ul class="ideas compactas">
+          <li><span><strong>Gestor de carga:</strong> extrae y carga los datos.</span></li>
+          <li><span><strong>Gestor del almacén:</strong> los mantiene: índices, agregados, respaldos.</span></li>
+          <li><span><strong>Gestor de consultas:</strong> dirige y optimiza la ejecución de las consultas.</span></li>
+          <li><span><strong>Herramientas de acceso:</strong> informes y paneles del usuario final.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Capas, de la fuente al usuario</h3>
+        <ul class="ideas compactas">
+          <li><span><strong>Zona de aterrizaje:</strong> datos crudos, tal como llegan.</span></li>
+          <li><span><strong>Capa de integración:</strong> limpios, unidos y consistentes.</span></li>
+          <li><span><strong>Capa de presentación:</strong> organizada para el usuario: alimenta paneles, informes y visualizaciones.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>De una fila a un documento</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1.1fr">
+      <ul class="ideas compactas">
+        <li data-paso="1"><span>MongoDB es una base de datos <strong>documental</strong>: guarda documentos parecidos a JSON, pares clave-valor que pueden anidarse.</span></li>
+        <li data-paso="2"><span>Cada fila de tu <code>df_final</code> será un documento; la tabla completa, una <strong>colección</strong>, dentro de una <strong>base</strong>.</span></li>
+        <li data-paso="3"><span><code>df_final.to_dict(orient="records")</code> hace la conversión. Revisa antes que no queden nulos.</span></li>
+      </ul>
+      <pre class="compacto" data-paso="3"><code>{
+  "alcohol": 9.4,
+  "acidez_volatil": 0.7,
+  "acidez_fija": 7.4,
+  "pH": 3.51,
+  "calidad": "regular",
+  "prediccion_knn": "regular",
+  "prediccion_regresion": 3.363,
+  "residuo": 0.147
+}</code></pre>
+    </div>
+    <p class="nota">El primer vino del <code>df_final</code> de práctica: KNN de la semana 4 y la recta del pH de la semana 5. Notebook, secciones 4.1 y 4.2.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Conectarse sin exponer la contraseña</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.65fr 1fr">
+      <pre class="compacto" style="font-size: calc(var(--u) * 2.45)"><code>URI = "mongodb+srv://usuario:&lt;clave&gt;@cluster0..."
+
+from getpass import getpass
+from urllib.parse import quote_plus
+from pymongo import MongoClient
+<span class="clave">clave = getpass("Contraseña: ")</span>
+cliente = MongoClient(
+    URI.replace("&lt;clave&gt;", quote_plus(clave)))
+cliente.admin.command("ping")   # falla si no conecta
+coleccion = cliente["curso"]["vinos"]</code></pre>
+      <ul class="ideas compactas">
+        <li><span><strong>Colab:</strong> un <em>cluster</em> gratuito de MongoDB Atlas; en <em>Network Access</em>, permite la IP.</span></li>
+        <li><span><strong>Jupyter local:</strong> con MongoDB instalado, <code>mongodb://localhost:27017</code>.</span></li>
+        <li><span><strong>Sin Atlas todavía:</strong> con <code>URI</code> vacía, el notebook usa un simulador. Para el trabajo final necesitas uno real.</span></li>
+        <li><span>La contraseña <strong>nunca</strong> queda escrita en el notebook ni en el PDF.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Insertar y consultar</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.5fr 1fr">
+      <pre class="compacto" style="font-size: calc(var(--u) * 2.45)"><code><span class="linea-paso" data-paso="1">coleccion.delete_many({})     # vaciar antes</span>
+<span class="linea-paso" data-paso="1">coleccion.insert_many(documentos)</span>
+<span class="linea-paso" data-paso="2">coleccion.count_documents({})          # 1359</span>
+<span class="linea-paso" data-paso="3">coleccion.count_documents(
+    {"prediccion_knn": "bueno"})        # 669</span>
+<span class="linea-paso" data-paso="4">coleccion.count_documents(
+    {"residuo": {"$gt": 0.3}})          # 5</span></code></pre>
+      <ul class="ideas compactas">
+        <li data-paso="2"><span>El conteo coincide con las filas, aunque ejecutes dos veces.</span></li>
+        <li data-paso="3"><span>Un filtro es un diccionario: campo y valor.</span></li>
+        <li data-paso="4"><span><code>$gt</code> es «mayor que». Son los 5 vinos de pH más alto: anomalías respecto al modelo.</span></li>
+        <li data-paso="5"><span>Si falla con <code>int64</code>, convierte a tipos de Python: <code>int(x)</code>, <code>float(x)</code>.</span></li>
+      </ul>
+    </div>
+    <p class="nota">Notebook, secciones 4.3 y 4.4.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Antes del jueves 10, para tu trabajo final</h2>
+    <ul class="cierre-lista">
+      <li><span class="que">Conexión</span><span>Tu <em>cluster</em> de Atlas (o tu MongoDB local) responde al <code>ping</code>.</span></li>
+      <li><span class="que">Prueba</span><span>Insertaste los vinos de la sección 4 y el conteo da 1359, aunque ejecutes dos veces.</span></li>
+      <li><span class="que">Tus datos</span><span>Tu <code>df_final</code> tiene tus variables, las dos predicciones y el residuo, sin nulos.</span></li>
+      <li><span class="que">Dudas</span><span>Tráelas el jueves 10: dedicamos un bloque a ellas.</span></li>
+    </ul>
+  </section>
+
+  <!-- ============ BLOQUE 5 · CIERRE ============ -->
+
+  <section class="diapositiva bloque" data-bloque="5">
+    <span class="numero">5</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>Repaso, recordatorios y el tutor de la semana 7.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Repaso: lo que debes poder explicar</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <ul class="ideas compactas">
+        <li><span>Anomalía puntual (un valor solo), contextual (rara en un momento o lugar) y colectiva (solo en grupo).</span></li>
+        <li><span>Desviación estándar: dispersión respecto a la media. Normal: campana simétrica; 68 %, 95 % y 99,7 % a 1, 2 y 3 desviaciones.</span></li>
+        <li><span>Z-score: distancia a la media en desviaciones. IQR = Q3 − Q1. Diagrama de caja: método visual para los atípicos.</span></li>
+      </ul>
+      <ul class="ideas compactas">
+        <li><span>ETL transforma antes de cargar; ELT, después. Carga completa o incremental (progresiva).</span></li>
+        <li><span>Básicas: duplicados, formato, limpieza. Avanzadas: derivación, vinculación, agregación.</span></li>
+        <li><span>CSV y Avro por filas; Parquet y ORC por columnas; JSON jerárquico. <em>Data warehouse</em>: gestores de carga, almacén y consultas; capa de presentación.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Cómo usar el tutor</h2>
+    <ol>
+      <li>Abre el sitio del curso y pulsa <strong>Copiar tutor</strong> en la semana 7. También puedes <a href="../ver.html?f=semana-07/tutor.md">abrirlo aquí</a>.</li>
+      <li>Pégalo completo en ChatGPT, Gemini o Claude (sirve la versión gratuita).</li>
+      <li>Conversa 20–30 minutos. Te hará preguntas y no te dará respuestas.</li>
+      <li>Al final, envía tu ticket de entrada en el <a href="https://forms.cloud.microsoft/r/JaPVYC1zKA">formulario de tickets</a> hasta las 12:00 del jueves 10 de diciembre.</li>
+    </ol>
+    <p class="nota">Si tienes poco tiempo, escribe RÁPIDO al empezar: irá directo a las preguntas de control.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Antes de irnos</h2>
+    <ul class="cierre-lista">
+      <li><span class="que">Este domingo, 6 dic</span><span>Aprendizaje Práctico de la semana 6 y <strong>Aprendizaje Autónomo 2</strong>. <a href="../ver.html?f=entregas/aa2.md">Guía y rúbrica</a>.</span></li>
+      <li><span class="que">Trabajo final</span><span>La Evaluación en Contacto con el Docente vence el domingo 13 de diciembre. <a href="../ver.html?f=entregas/ecd.md">Guía y rúbrica</a>.</span></li>
+      <li><span class="que">Si ves la grabación</span><span>Ejecuta el <a href="https://colab.research.google.com/github/carlosandresat/uide-big-data-online/blob/main/semana-06/ejemplos/anomalias-etl.ipynb">notebook de hoy</a> en Colab y resuelve su sección 5: otra columna, una anomalía contextual, tu dataset y tu primera carga en MongoDB.</span></li>
+      <li><span class="que">Próxima semana</span><span>Plataformas de Big Data y automatización, el jueves 10 de diciembre. Antes, usa el <a href="../ver.html?f=semana-07/tutor.md">tutor de la semana 7</a>.</span></li>
+    </ul>
+  </section>
+
+</main>
+<script src="../assets/presentacion.js"></script>
+<script src="anim-anomalias.js"></script>
+</body>
+</html>

@@ -60,7 +60,7 @@ Detectar una anomalía no es borrarla: puede ser un error o el dato más valioso
 - **Rango intercuartílico (IQR):** IQR = Q3 − Q1 (la mitad central de los datos). Son atípicos los valores menores que Q1 − 1,5·IQR o mayores que Q3 + 1,5·IQR. Es lo que dibuja el **diagrama de caja**, el método visual para ver atípicos.
 - **Percentiles:** marcar, por ejemplo, lo que queda por debajo del 1 % o por encima del 99 %.
 
-- Ejemplo: en 1000 montos sesgados (media 45,7 $, mediana 33,4 $), el z-score marca 23 compras, el IQR 74 y, tras aplicar logaritmo, el z-score marca 1.
+- Ejemplo: en el SO₂ total de 1359 vinos tintos, sesgado a la derecha (media 46,8 mg/L, mediana 38), el z-score marca 12 vinos, el IQR 45 y, tras aplicar logaritmo, el z-score no marca ninguno.
 - Error frecuente: usar el z-score sin mirar la forma de los datos.
 
 ### Idea clave 3: ETL y ELT
