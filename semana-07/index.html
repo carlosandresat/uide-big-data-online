@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prácticas y Herramientas de Big Data · Semana 7</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;600&family=Overpass:wght@400;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="../assets/presentacion.css">
+  <script src="../assets/tema.js"></script>
+</head>
+<body data-curso="big-data" data-formato="guiada" data-bloque2="Hadoop y Spark" data-bloque3="Colab: Spark" data-bloque4="Guardar y recomendar">
+<div class="barra-lectura">
+  <a href="../index.html">Volver al curso</a>
+  <button type="button" class="boton" data-alternar-tema>Modo oscuro</button>
+</div>
+<main class="escenario">
+
+  <section class="diapositiva portada">
+    <div class="portada-panel">
+      <span>Semana</span>
+      <span class="semana-numero">7</span>
+      <span>de 7</span>
+    </div>
+    <div class="portada-texto">
+      <p class="curso">Prácticas y Herramientas de Big Data</p>
+      <h1>Plataformas de Big Data y automatización</h1>
+      <p class="objetivo">Entender cómo trabaja una plataforma distribuida (Hadoop y Spark) leyendo lo que hace Spark con los vinos en Colab, elegir cómo guardar los datos para leer menos, y cerrar el trabajo final.</p>
+      <p class="fecha">Jueves 10 de diciembre · 19:00</p>
+      <div class="recorrido-completo"></div>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Plan de hoy</h2>
+    <ol class="plan">
+      <li data-bloque="1">Pista para el Aprendizaje Práctico y arrancamos Spark en Colab.</li>
+      <li data-bloque="2">Sistemas distribuidos, Hadoop y Spark: quién hace qué, particiones, tareas y <em>shuffle</em>.</li>
+      <li data-bloque="3">En Colab: la IA escribe un trabajo en PySpark y leemos lo que hace Spark por dentro.</li>
+      <li data-bloque="4">Guardar para leer menos, NoSQL, recomendadores y gobierno de datos.</li>
+      <li data-bloque="5">Repaso, errores frecuentes del Aprendizaje Autónomo 2 y tus dudas del trabajo final.</li>
+    </ol>
+  </section>
+
+  <!-- ============ BLOQUE 1 · PUENTE ============ -->
+
+  <section class="diapositiva bloque" data-bloque="1">
+    <span class="numero">1</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Para el Aprendizaje Práctico de este domingo</h2>
+    <p class="pista">Para cada pieza de Hadoop y de Spark, di en una palabra qué hace: guarda, coordina, procesa, consulta, aprende o transmite. Para cada base NoSQL, qué forma tienen sus datos. Y al guardar: ¿por filas o por columnas?, ¿se parten las filas o las columnas?, ¿por rango, por lista o por <em>hash</em>?</p>
+    <p class="nota">Una pista, no la pregunta. El cuestionario vence el domingo 13 de diciembre, el mismo día que la Evaluación en Contacto con el Docente.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Abre ya el notebook de hoy</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.3fr 1fr">
+      <ol class="plan">
+        <li><span class="min">1</span><span>Abre el enlace del chat o el botón de la derecha. Se abre en <strong>Google Colab</strong>.</span></li>
+        <li><span class="min">2</span><span><strong>Archivo → Guardar una copia en Drive.</strong> Así puedes editarlo.</span></li>
+        <li><span class="min">3</span><span>Ejecuta la primera celda con <strong>Shift + Enter</strong>. Arranca Spark: tarda un poco. Debe mostrar <code>filas: 1359</code> y <code>particiones: 1</code>.</span></li>
+      </ol>
+      <div>
+        <p><a class="boton" href="https://colab.research.google.com/github/carlosandresat/uide-big-data-online/blob/main/semana-07/ejemplos/spark-vinos.ipynb">Abrir en Colab</a></p>
+        <p class="nota" style="margin-top: 1em">Los mismos vinos de siempre, ahora en Spark. Lo usamos en los bloques 3 y 4; su sección 5 es el ejercicio para quien ve la grabación.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BLOQUE 2 · PLATAFORMAS ============ -->
+
+  <section class="diapositiva bloque" data-bloque="2">
+    <span class="numero">2</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>Sistemas distribuidos, Hadoop y Spark: quién hace qué, particiones, tareas y <em>shuffle</em>.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Tres ideas para llevarse</h2>
+    <ul class="ideas">
+      <li data-paso="1"><span><strong>Un sistema distribuido crece sumando máquinas.</strong> Su ventaja: <mark>escalabilidad horizontal y tolerancia a fallos</mark>. Su costo: coordinar y mover datos por la red.</span></li>
+      <li data-paso="2"><span><strong>Spark trabaja en memoria y en etapas.</strong> Divide los datos en particiones, una tarea por partición, y solo mueve datos entre máquinas cuando hace falta (el <em>shuffle</em>).</span></li>
+      <li data-paso="3"><span><strong>Cómo guardas decide cuánto lees.</strong> Formato columnar, particiones y el tipo de base adecuado evitan leer lo que no necesitas.</span></li>
+    </ul>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Cómo se organizan los sistemas distribuidos</h2>
+    <table class="tabla">
+      <thead><tr><th>Arquitectura</th><th>Idea</th><th>Ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Cliente-servidor</strong></td><td>los clientes piden y un servidor central responde</td><td>una aplicación web y su base de datos</td></tr>
+        <tr><td><strong><em>Peer-to-peer</em></strong> (P2P)</td><td>cada nodo es cliente y servidor a la vez; no hay centro</td><td>BitTorrent; Cassandra, sin nodo maestro</td></tr>
+        <tr><td><strong>En capas</strong></td><td>cada capa usa solo la de abajo: modular y fácil de mantener</td><td>presentación, lógica, datos</td></tr>
+        <tr><td><strong>Centrada en datos</strong></td><td>los componentes se comunican a través de un repositorio compartido</td><td>un <em>data warehouse</em> que alimenta varios sistemas</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">Lo que se gana al distribuir: escalar sumando máquinas y seguir funcionando si una falla. Lo que se paga: red, coordinación y más complejidad.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Quién hace qué en Hadoop y en Spark</h2>
+    <table class="tabla" style="font-size: calc(var(--u) * 2.7)">
+      <thead><tr><th>Pieza</th><th>Qué hace</th><th>En una palabra</th></tr></thead>
+      <tbody>
+        <tr><td>HDFS</td><td>sistema de archivos con bloques replicados: si un nodo falla, los datos siguen ahí</td><td class="resultado">guarda</td></tr>
+        <tr><td>YARN</td><td>administra los recursos del clúster (memoria y procesador) entre los trabajos</td><td class="resultado">coordina</td></tr>
+        <tr><td>MapReduce</td><td>el motor de ejecución original de Hadoop: <em>map</em>, <em>shuffle</em> y <em>reduce</em>, con disco entre fases</td><td class="resultado">procesa</td></tr>
+        <tr><td>Spark Core (RDD)</td><td>colecciones repartidas en el clúster; tolerantes a fallos porque recuerdan cómo se calcularon</td><td class="resultado">procesa</td></tr>
+        <tr><td>Spark SQL</td><td>consultas SQL y <em>DataFrames</em>, interactivas y de baja latencia</td><td class="resultado">consulta</td></tr>
+        <tr><td>Spark Streaming</td><td>flujos de datos casi en tiempo real, en microlotes</td><td class="resultado">transmite</td></tr>
+        <tr><td>MLlib</td><td>aprendizaje automático a gran escala</td><td class="resultado">aprende</td></tr>
+        <tr><td>GraphX</td><td>análisis de grafos</td><td class="resultado">relaciona</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">Spark es más rápido que MapReduce porque trabaja en memoria. Puede leer de HDFS y correr sobre YARN.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Cómo trabaja Spark</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <ul class="ideas compactas">
+        <li data-paso="1"><span><strong>Particiones:</strong> los datos se reparten en trozos. Spark lanza <strong>una tarea por partición</strong>, y las tareas corren en paralelo en los núcleos del clúster.</span></li>
+        <li data-paso="2"><span><strong>Transformaciones</strong> (<code>filter</code>, <code>withColumn</code>, <code>groupBy</code>) solo arman un plan. <strong>Acciones</strong> (<code>show</code>, <code>count</code>, <code>collect</code>) lo ejecutan: es la <strong>evaluación perezosa</strong>.</span></li>
+      </ul>
+      <ul class="ideas compactas">
+        <li data-paso="3"><span><strong>Estrecha:</strong> cada partición se resuelve sola (<code>filter</code>, <code>withColumn</code>). <strong>Amplia:</strong> necesita datos de otras particiones (<code>groupBy</code>, <code>join</code>) y obliga a un <strong><em>shuffle</em></strong>: mover datos por la red.</span></li>
+        <li data-paso="4"><span>Cada <em>shuffle</em> separa dos <strong>etapas</strong>. La Spark UI muestra trabajos, etapas y tareas.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="diapositiva pregunta">
+    <p class="nota">Responde en el Forms del chat de la reunión</p>
+    <p class="enunciado">Spark lee un archivo de 1 GB en particiones de 128 MB. ¿Cuántas tareas tiene la primera etapa?</p>
+    <ol class="opciones">
+      <li>1</li>
+      <li>8</li>
+      <li>128</li>
+      <li>1024</li>
+    </ol>
+  </section>
+  <section class="diapositiva">
+    <h2>Una tarea por partición</h2>
+    <ul class="ideas compactas">
+      <li data-paso="1"><span><strong>1 GB = 1024 MB.</strong> 1024 / 128 = <strong>8 particiones</strong>, y Spark lanza una tarea por partición: 8 tareas.</span></li>
+      <li data-paso="2"><span>Si el clúster tiene 4 núcleos libres, corren 4 a la vez, en dos tandas. Con 8 núcleos, todas juntas.</span></li>
+      <li data-paso="3"><span>«1» sería procesar todo en una sola máquina, sin paralelismo. «128» confunde el tamaño de la partición con su número; «1024», los megas con las tareas.</span></li>
+      <li data-paso="4"><span>Es la misma idea que los bloques de 128 MB de HDFS de la semana 1: el trabajo se lleva a donde están los datos.</span></li>
+    </ul>
+  </section>
+
+  <section class="diapositiva">
+    <h2>MapReduce a mano: contar vinos por puntaje</h2>
+    <table class="tabla">
+      <thead><tr><th></th><th>Partición 1</th><th>Partición 2</th></tr></thead>
+      <tbody>
+        <tr><td>Puntajes de sus vinos</td><td>5 · 6 · 5</td><td>6 · 7 · 5</td></tr>
+        <tr data-paso="1"><td><strong>Map:</strong> cada vino emite (puntaje, 1)</td><td>(5,1) (6,1) (5,1)</td><td>(6,1) (7,1) (5,1)</td></tr>
+        <tr data-paso="2"><td>Suma parcial en cada partición</td><td>5 → 2 · 6 → 1</td><td>5 → 1 · 6 → 1 · 7 → 1</td></tr>
+        <tr data-paso="3"><td><strong><em>Shuffle</em>:</strong> cada clave viaja a un destino</td><td colspan="2">las parciales del 5 juntas, las del 6 juntas, la del 7 sola</td></tr>
+        <tr data-paso="4"><td><strong>Reduce:</strong> suma final</td><td colspan="2" class="resultado">5 → 3 · 6 → 2 · 7 → 1</td></tr>
+      </tbody>
+    </table>
+    <ul class="ideas compactas">
+      <li data-paso="5"><span>Es el patrón de <strong>MapReduce</strong>, el motor original de Hadoop, que escribe en disco entre fases. Spark hace lo mismo <strong>en memoria</strong>: por eso es más rápido.</span></li>
+      <li data-paso="5"><span>Un <strong>RDD</strong> es tolerante a fallos porque recuerda cómo se calculó: si se pierde una partición, la recalcula.</span></li>
+    </ul>
+  </section>
+
+  <!-- ============ BLOQUE 3 · COLAB: SPARK POR DENTRO ============ -->
+
+  <section class="diapositiva bloque" data-bloque="3">
+    <span class="numero">3</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>En Colab: la IA escribe un trabajo en PySpark y leemos lo que hace Spark por dentro.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Le pedimos a la IA un trabajo en PySpark</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1.35fr">
+      <div>
+        <pre class="prompt">Con PySpark, calcula cuántos vinos buenos y regulares hay y su alcohol promedio.</pre>
+        <ul style="margin-top: 0.8em">
+          <li data-paso="1">¿En qué línea se ejecuta algo de verdad?</li>
+          <li data-paso="2">¿Qué línea obliga a mover datos?</li>
+          <li data-paso="3">¿En cuántas partes trabaja?</li>
+        </ul>
+      </div>
+      <pre class="compacto" style="font-size: calc(var(--u) * 2.35)"><code>resumen = (vinos
+  .withColumn("calidad", F.when(
+      F.col("puntaje") &gt;= 6, "bueno")
+      .otherwise("regular"))      # estrecha
+<span class="linea-paso" data-paso="2">  .groupBy("calidad")             # amplia</span>
+  .agg(F.count("*").alias("vinos"),
+       F.round(F.avg("alcohol"), 2)
+        .alias("alcohol_medio")))
+<span class="linea-paso" data-paso="1">resumen.show()                    # acción</span></code></pre>
+    </div>
+    <p class="nota">Notebook, secciones 2.1 a 2.5.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Lo que hizo Spark</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1.25fr">
+      <table class="tabla" style="font-size: calc(var(--u) * 2.7)">
+        <tbody>
+          <tr data-paso="1"><td>Resultado</td><td class="resultado">719 buenos · 640 regulares</td></tr>
+          <tr data-paso="2"><td>Definir la consulta</td><td>0,05 s</td></tr>
+          <tr data-paso="2"><td>Ejecutarla</td><td>1 s</td></tr>
+          <tr data-paso="4"><td>Particiones al leer</td><td class="resultado">1</td></tr>
+          <tr data-paso="4"><td>Con <code>repartition(4)</code></td><td>339 · 340 · 340 · 340</td></tr>
+        </tbody>
+      </table>
+      <ul class="ideas compactas">
+        <li data-paso="2"><span><strong>Perezosa:</strong> definir es casi instantáneo; el trabajo empieza en la acción.</span></li>
+        <li data-paso="3"><span>En el plan (<code>explain()</code>), de abajo hacia arriba: lee, calcula <code>calidad</code>, suma <strong>parcial</strong> en cada partición, <code>Exchange hashpartitioning</code> (el <em>shuffle</em>) y suma final.</span></li>
+        <li data-paso="4"><span>El archivo pesa unos 100 KB, muy lejos de los 128 MB por partición: una sola tarea. Repartir en 4 es otro <em>shuffle</em>.</span></li>
+      </ul>
+    </div>
+    <p class="nota">Los tiempos cambian en cada ejecución. Notebook, secciones 2.1 a 2.3.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Tres maneras, el mismo resultado</h2>
+    <table class="tabla" style="font-size: calc(var(--u) * 2.7)">
+      <thead><tr><th>Interfaz</th><th>Cómo se escribe</th><th>Para qué</th></tr></thead>
+      <tbody>
+        <tr data-paso="1"><td><strong><em>DataFrame</em></strong></td><td><code>vinos.groupBy("calidad").agg(...)</code></td><td>lo más usado: parecido a pandas</td></tr>
+        <tr data-paso="2"><td><strong>Spark SQL</strong></td><td><code>spark.sql("SELECT ... GROUP BY 1")</code></td><td>consultas en SQL de siempre; mismo plan</td></tr>
+        <tr data-paso="3"><td><strong>RDD</strong></td><td><code>.map(lambda f: (f.puntaje, 1)).reduceByKey(add)</code></td><td>la base de todo: MapReduce en memoria</td></tr>
+      </tbody>
+    </table>
+    <p class="nota" data-paso="3">Con el RDD: 3 → 10 · 4 → 53 · 5 → 577 · 6 → 535 · 7 → 167 · 8 → 17 vinos. Notebook, secciones 2.4 y 2.5.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Tu turno en el notebook</h2>
+    <ol class="plan">
+      <li><span class="min">0–1</span><span>Ve a la celda <strong>✋ Tu turno</strong> al final de la sección 2.</span></li>
+      <li><span class="min">1–4</span><span>Cambia <code>PARTICIONES = 4</code> por <code>1</code>, <code>2</code> y <code>8</code>. Ejecuta cada vez con <strong>Shift + Enter</strong>.</span></li>
+      <li><span class="min">4–5</span><span>Escribe en el chat cuántas tareas hay y cuántas filas recibe cada una. ¿Quedan parejas? ¿Cambia el resultado?</span></li>
+    </ol>
+    <div class="consigna-pie">
+      <p class="nota">¿Te sale un error? Pégalo en el chat y lo vemos en pantalla.</p>
+      <button class="temporizador" type="button" data-minutos="4" aria-label="Temporizador de la consigna"></button>
+    </div>
+  </section>
+
+  <!-- ============ BLOQUE 4 · GUARDAR, NOSQL Y RECOMENDAR ============ -->
+
+  <section class="diapositiva bloque" data-bloque="4">
+    <span class="numero">4</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>Guardar para leer menos, NoSQL, recomendadores y gobierno de datos.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Particiones y columnas: leer solo lo necesario</h2>
+    <figure id="anim-particiones"><figcaption class="solo-lector">Doce ventas con cinco columnas. Sin particionar, la consulta del total de la Sierra lee las 60 celdas. Al particionar las filas por lista de regiones en carpetas, el filtro salta las carpetas de Costa y Amazonía y lee 5 filas de 12. Con formato columnar lee solo la columna del monto: 5 celdas de 60. La suma de la Sierra es 179. Para contrastar, el particionamiento vertical separa columnas en tablas distintas. <span data-paso="1"></span><span data-paso="2"></span><span data-paso="3"></span><span data-paso="4"></span><span data-paso="5"></span></figcaption></figure>
+  </section>
+  <section class="diapositiva">
+    <h2>Filas o columnas, y cómo partir</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <table class="tabla" style="font-size: calc(var(--u) * 2.8)">
+        <thead><tr><th></th><th>Por filas</th><th>Columnar</th></tr></thead>
+        <tbody>
+          <tr><td>Guarda juntos</td><td>los campos de un registro</td><td>los valores de una columna</td></tr>
+          <tr><td>Bueno para</td><td>escribir y leer registros completos</td><td>leer pocas columnas de muchas filas: análisis</td></tr>
+          <tr><td>Escribir</td><td>rápido</td><td>más lento</td></tr>
+          <tr><td>Comprimir</td><td>regular</td><td>muy bien</td></tr>
+        </tbody>
+      </table>
+      <ul class="ideas compactas">
+        <li><span><strong>Horizontal:</strong> reparte las <strong>filas</strong> en particiones. <strong>Vertical:</strong> separa <strong>columnas</strong>.</span></li>
+        <li><span><strong>Por rango</strong> (fechas, montos), <strong>por lista</strong> (valores concretos, como la región) o <strong>por <em>hash</em></strong> (reparto parejo).</span></li>
+        <li><span>El particionamiento evita leer <strong>particiones</strong> enteras; lo columnar, <strong>columnas</strong> enteras.</span></li>
+      </ul>
+    </div>
+      </section>
+
+  <section class="diapositiva">
+    <h2>Los vinos, particionados por calidad</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1.3fr 1fr">
+      <pre class="compacto" style="font-size: calc(var(--u) * 2.4)"><code><span class="linea-paso" data-paso="1">vinos.write.partitionBy("calidad") \
+     .parquet("vinos_particionados")
+# carpetas: calidad=bueno · calidad=regular</span>
+<span class="linea-paso" data-paso="2">buenos = (spark.read.parquet("vinos_particionados")
+  .filter(F.col("calidad") == "bueno")
+  .select("alcohol"))                 # 719 vinos</span></code></pre>
+      <ul class="ideas compactas">
+        <li data-paso="1"><span>Particionamiento <strong>horizontal por lista</strong>: una carpeta por valor.</span></li>
+        <li data-paso="3"><span><code>PartitionFilters: calidad = bueno</code>: la <strong>poda</strong>; ni abre la carpeta de los regulares.</span></li>
+        <li data-paso="4"><span><code>ReadSchema: struct&lt;alcohol&gt;</code>: la <strong>lectura columnar</strong>; 1 de 12 columnas.</span></li>
+      </ul>
+    </div>
+    <p class="nota">Notebook, sección 3. Lo que dice el plan de <code>explain()</code>.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>NoSQL: cuatro formas de guardar</h2>
+    <table class="tabla">
+      <thead><tr><th>Tipo</th><th>Forma de los datos</th><th>Ejemplos</th><th>Bueno para</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Clave-valor</strong></td><td>pares clave → valor</td><td>Redis, DynamoDB</td><td>sesiones, carritos, caché</td></tr>
+        <tr><td><strong>Documental</strong></td><td>documentos tipo JSON, anidados</td><td>MongoDB</td><td>catálogos, tu trabajo final</td></tr>
+        <tr><td><strong>Familias de columnas</strong></td><td>filas con columnas variables, agrupadas por partición</td><td>Cassandra, HBase</td><td>escrituras masivas: sensores, registros</td></tr>
+        <tr><td><strong>Grafos</strong></td><td>nodos y aristas</td><td>Neo4j</td><td>redes sociales, rutas, recomendaciones</td></tr>
+      </tbody>
+    </table>
+    <ul class="ideas compactas">
+      <li><span>En común: <strong>escalan horizontalmente</strong> y aceptan esquemas flexibles. Muchas relajan las garantías ACID de las relacionales a cambio de escalar.</span></li>
+      <li><span>A Cassandra muchos textos la llaman base «columnar»: es de familias de columnas, que no es lo mismo que el formato columnar de Parquet.</span></li>
+    </ul>
+  </section>
+  <section class="diapositiva">
+    <h2>¿Qué le recomendamos a Ana?</h2>
+    <div class="dos-columnas" style="grid-template-columns: 0.85fr 1.15fr">
+      <div>
+        <table class="tabla" style="font-size: calc(var(--u) * 2.8)">
+          <thead><tr><th>Ana se parece a</th><th>Similitud (coseno)</th></tr></thead>
+          <tbody>
+            <tr><td>Beto</td><td class="resultado">0,82</td></tr>
+            <tr><td>Diego</td><td class="resultado">0,77</td></tr>
+            <tr><td>Carla</td><td>0,21</td></tr>
+            <tr><td>Eva</td><td>0,18</td></tr>
+          </tbody>
+        </table>
+        <table class="tabla" style="font-size: calc(var(--u) * 2.8); margin-top: 1em" data-paso="1">
+          <thead><tr><th>No la vio</th><th>Nota predicha</th></tr></thead>
+          <tbody>
+            <tr><td>Comedia 1</td><td class="resultado">4,07</td></tr>
+            <tr><td>Drama 1</td><td>2,14</td></tr>
+            <tr><td>Comedia 2</td><td>1,77</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="ideas compactas">
+        <li><span><strong>Filtrado colaborativo:</strong> «a quienes se parecen a ti les gustó…». Usa solo las calificaciones de otras personas.</span></li>
+        <li data-paso="1"><span>Beto y Diego, los más parecidos a Ana, calificaron alto Comedia 1: se la recomendamos.</span></li>
+        <li data-paso="2"><span><strong>Basado en contenido:</strong> según los atributos de cada película (género, actores).</span></li>
+        <li data-paso="3"><span><strong>Arranque en frío:</strong> alguien nuevo, sin calificaciones, no tiene con quién compararse. Por eso se combinan (híbridos).</span></li>
+      </ul>
+    </div>
+    <p class="nota">5 personas y 6 películas. Notebook, sección 4.</p>
+  </section>
+  <section class="diapositiva">
+    <h2>Automatizar y gobernar los datos</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <div>
+        <h3>Automatización</h3>
+        <ul class="ideas compactas">
+          <li><span>Un <em>pipeline</em> programado corre solo: con <code>cron</code> o con orquestadores como Apache Airflow.</span></li>
+          <li><span>Incluye las validaciones de la semana 6: si un rango falla, se detiene y avisa.</span></li>
+          <li><span>Reentrena los modelos cuando llegan datos nuevos y vigila que no empeoren.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>El rol de TI</h3>
+        <ul class="ideas compactas">
+          <li><span><strong>Infraestructura:</strong> clúster propio o nube, y cómo escalar.</span></li>
+          <li><span><strong>Seguridad:</strong> accesos mínimos, cifrado y credenciales fuera del código.</span></li>
+          <li><span><strong>Gobierno de datos:</strong> quién es dueño de cada dato, calidad, catálogo, linaje (de dónde viene) y privacidad, según la Ley Orgánica de Protección de Datos Personales del Ecuador.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BLOQUE 5 · CIERRE ============ -->
+
+  <section class="diapositiva bloque" data-bloque="5">
+    <span class="numero">5</span>
+    <div class="bloque-texto">
+      <h2></h2>
+      <p class="minutos"></p>
+      <p>Repaso, errores frecuentes del Aprendizaje Autónomo 2 y tus dudas del trabajo final.</p>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Repaso: lo que debes poder explicar</h2>
+    <div class="dos-columnas" style="grid-template-columns: 1fr 1fr">
+      <ul class="ideas compactas">
+        <li><span>Distribuido: escalabilidad horizontal y tolerancia a fallos. Arquitecturas cliente-servidor, <em>peer-to-peer</em>, en capas (modular) y centrada en datos.</span></li>
+        <li><span>Hadoop: HDFS guarda con replicación, YARN administra recursos, MapReduce procesa. Spark procesa en memoria; RDD tolerantes a fallos.</span></li>
+        <li><span>Módulos de Spark: SQL, Streaming, MLlib y GraphX.</span></li>
+      </ul>
+      <ul class="ideas compactas">
+        <li><span>Columnar: lee pocas columnas de muchas filas. Particionamiento horizontal (filas) o vertical (columnas); por rango, lista o <em>hash</em>; la poda evita leer lo innecesario.</span></li>
+        <li><span>NoSQL: clave-valor, documental, familias de columnas (Cassandra) y grafos; escalan horizontalmente.</span></li>
+        <li><span>Recomendadores colaborativos, basados en contenido e híbridos; automatización y gobierno de datos.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Errores frecuentes del Aprendizaje Autónomo 2</h2>
+    <table class="tabla" style="font-size: calc(var(--u) * 2.6)">
+      <thead><tr><th>Error</th><th>Por qué importa</th><th>Cómo se corrige</th></tr></thead>
+      <tbody>
+        <tr><td>escalar antes de separar</td><td>fuga: la prueba influye en el escalador</td><td><code>fit</code> solo con entrenamiento, o un <em>pipeline</em></td></tr>
+        <tr><td>evaluar con los datos de entrenamiento</td><td>la exactitud sale inflada</td><td>exactitud y matriz de confusión en prueba</td></tr>
+        <tr><td><code>k</code> sin justificar</td><td>no se sabe si sobreajusta</td><td>comparar varios <code>k</code> en validación</td></tr>
+        <tr><td><code>LinearRegression().fit(df["x"], …)</code></td><td><code>ValueError</code>: pide dos dimensiones</td><td><code>df[["x"]]</code></td></tr>
+        <tr><td>R² sin interpretar</td><td>un número no es una conclusión</td><td>«explica el … % de la variación de …»</td></tr>
+        <tr><td>matriz de confusión sin leer</td><td>no dice qué clases confunde</td><td>una frase por la confusión más grande</td></tr>
+      </tbody>
+    </table>
+    <p class="nota">Sin nombres. Y en las reflexiones, tus cifras: tu <code>k</code>, tu R². Corrige con esto tu Aprendizaje Autónomo 2: va como anexo.</p>
+  </section>
+  <section class="diapositiva">
+    <h2>Antes de entregar el trabajo final</h2>
+    <ul class="cierre-lista">
+      <li><span class="que">Datos</span><span>Un <code>df_final</code> con tus variables, la predicción de KNN, la predicción de la regresión y su residuo; <code>isnull().sum()</code> en cero.</span></li>
+      <li><span class="que">MongoDB</span><span>Vacías la colección antes de insertar y el conteo coincide con tus filas. La contraseña no aparece en ningún lado.</span></li>
+      <li><span class="que">Consultas</span><span>Al menos tres, cada una con su resultado y para qué sirve.</span></li>
+      <li><span class="que">Informe</span><span>3 a 5 páginas, reflexión con tu propio trabajo y referencias APA 7. Anexos: los dos Aprendizajes Autónomos corregidos.</span></li>
+    </ul>
+    <p class="nota">Vence el domingo 13 de diciembre. <a href="../ver.html?f=entregas/ecd.md">Guía completa y rúbrica</a>. Ahora, tus dudas (diapositiva 30).</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Tus dudas del trabajo final</h2>
+    <ul class="ideas">
+      <li><span><strong>El <code>ping</code> se queda esperando:</strong> en Atlas, <em>Network Access</em> debe permitir tu IP (para Colab, cualquier IP).</span></li>
+      <li><span><strong><code>bad auth</code>:</strong> el usuario es el de <em>Database Access</em>, no el correo de tu cuenta de Atlas.</span></li>
+      <li><span><strong><code>cannot encode object</code>:</strong> quedan tipos de NumPy; convierte con <code>df_final.astype(object)</code> antes de <code>to_dict</code>.</span></li>
+      <li><span><strong>El conteo se duplica:</strong> <code>delete_many({})</code> antes de <code>insert_many</code>.</span></li>
+    </ul>
+    <p class="nota">¿Tu duda no está aquí? Escríbela en el chat o comparte pantalla.</p>
+  </section>
+
+  <section class="diapositiva">
+    <h2>Antes de irnos</h2>
+    <ul class="cierre-lista">
+      <li><span class="que">Este domingo, 13 dic</span><span>Aprendizaje Práctico de la semana 7 y <strong>Evaluación en Contacto con el Docente</strong>. <a href="../ver.html?f=entregas/ecd.md">Guía y rúbrica</a>.</span></li>
+      <li><span class="que">Si ves la grabación</span><span>Ejecuta el <a href="https://colab.research.google.com/github/carlosandresat/uide-big-data-online/blob/main/semana-07/ejemplos/spark-vinos.ipynb">notebook de hoy</a> en Colab y resuelve su sección 5: otra consulta en SQL, otra partición, otro gusto en el recomendador y la revisión de tu trabajo final.</span></li>
+      <li><span class="que">Repaso</span><span>Los tutores de las siete semanas siguen en el sitio del curso: úsalos para repasar antes del domingo.</span></li>
+      <li><span class="que">Gracias</span><span>Un dataset, siete semanas y tres trabajos. Mucho éxito en la entrega final.</span></li>
+    </ul>
+  </section>
+
+</main>
+<script src="../assets/presentacion.js"></script>
+<script src="anim-particiones.js"></script>
+</body>
+</html>

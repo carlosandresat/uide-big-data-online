@@ -12,6 +12,3 @@ __pycache__/
 
 # Datos generados por los ejemplos (se recrean con generar-ventas.py)
 ventas.csv
-
-# Salida de particiones.py de la semana 7
-semana-07/ejemplos/ventas-particionadas/
