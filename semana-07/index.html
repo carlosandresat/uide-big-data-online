@@ -414,12 +414,12 @@
     <table class="tabla" style="font-size: calc(var(--u) * 2.6)">
       <thead><tr><th>Error</th><th>Por qué importa</th><th>Cómo se corrige</th></tr></thead>
       <tbody>
-        <tr><td>escalar antes de separar</td><td>fuga: la prueba influye en el escalador</td><td><code>fit</code> solo con entrenamiento, o un <em>pipeline</em></td></tr>
-        <tr><td>evaluar con los datos de entrenamiento</td><td>la exactitud sale inflada</td><td>exactitud y matriz de confusión en prueba</td></tr>
-        <tr><td><code>k</code> sin justificar</td><td>no se sabe si sobreajusta</td><td>comparar varios <code>k</code> en validación</td></tr>
-        <tr><td><code>LinearRegression().fit(df["x"], …)</code></td><td><code>ValueError</code>: pide dos dimensiones</td><td><code>df[["x"]]</code></td></tr>
-        <tr><td>R² sin interpretar</td><td>un número no es una conclusión</td><td>«explica el … % de la variación de …»</td></tr>
-        <tr><td>matriz de confusión sin leer</td><td>no dice qué clases confunde</td><td>una frase por la confusión más grande</td></tr>
+        <tr><td>dataset de pocas decenas de filas</td><td>con 2 a 13 filas de prueba, un 100 % o un R² no dicen nada</td><td>un dataset público de cientos de filas</td></tr>
+        <tr><td>reflexión general</td><td>valdría para cualquier dataset</td><td>tus cifras: tu <code>k</code>, tu exactitud, tu R², qué clase se confunde</td></tr>
+        <tr><td>gráficos sin interpretación</td><td>la dispersión o la matriz no dicen nada solas</td><td>una frase debajo de cada gráfico</td></tr>
+        <tr><td>regresión con variables que se contienen</td><td>total = precio × cantidad; ventas globales incluyen las de una región</td><td>dos variables medidas por separado</td></tr>
+        <tr><td>restos de plantilla o cifras de otra ejecución</td><td>el texto contradice tus salidas</td><td><em>Reiniciar y ejecutar todo</em> y releer</td></tr>
+        <tr><td><code>.ipynb</code> sin salidas o PDF hecho aparte</td><td>no se ve lo que ejecutaste</td><td>guardar después de ejecutar y exportar el PDF desde el notebook</td></tr>
       </tbody>
     </table>
     <p class="nota">Sin nombres. Y en las reflexiones, tus cifras: tu <code>k</code>, tu R². Corrige con esto tu Aprendizaje Autónomo 2: va como anexo.</p>
