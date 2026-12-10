@@ -8,6 +8,8 @@ Juntas tus dos trabajos anteriores en un solo DataFrame (datos originales y pred
 
 MongoDB se ve en la semana 7, pero en la sesión de la semana 6 haremos un arranque técnico (conectarte e insertar datos) para que empieces antes.
 
+**Proyecto de ejemplo.** Hay un [ejemplo completo de los tres trabajos](https://carlosandresat.github.io/uide-big-data-online/ver.html?f=entregas/ejemplo/README.md) con otro dataset (autos): notebooks, PDF del informe y una tabla que muestra dónde se cumple cada criterio de la rúbrica. Úsalo para comparar, no para copiar: tu trabajo se hace con tu dataset y tus resultados.
+
 ## Aclaraciones sobre el enunciado de la plataforma
 
 | La plataforma dice | Qué hacer |
