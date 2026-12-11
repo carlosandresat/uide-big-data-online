@@ -21,7 +21,7 @@
 
 Cada notebook tiene un botón **«Abrir en Colab»** y corre de principio a fin.
 
-**Sobre MongoDB:** la ejecución publicada de la Evaluación en Contacto con el Docente usó `mongomock`, un simulador en memoria, porque no tiene tu cadena de conexión. **En tu trabajo, la conexión tiene que ser a un MongoDB real** (Atlas o local). Pega tu URI en la celda de la sección 4; el resto del código no cambia.
+**Sobre MongoDB:** las salidas publicadas de la Evaluación en Contacto con el Docente salen de un *cluster* gratuito de MongoDB Atlas (M0). La contraseña nunca estuvo en el notebook. Sin URI, el notebook usa `mongomock`, un simulador que sirve solo para practicar: **en tu trabajo, la conexión tiene que ser a un MongoDB real** (Atlas o local). Pega tu URI en la celda de la sección 4; el resto del código no cambia.
 
 ## Dónde se cumple cada criterio de la rúbrica
 
